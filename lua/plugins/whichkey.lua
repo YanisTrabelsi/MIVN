@@ -1,3 +1,7 @@
+-- which-key, MIVN style: pill title showing the keys typed so far, an icon per
+-- leader group, quiet frame, key hints in the footer. Group labels live here;
+-- the keymaps themselves live in mivn/keymaps.lua or their plugin spec.
+-- Colors: WhichKey* groups in theme.lua. Options: plugin_options.which_key.
 local settings = require("mivn.settings")
 
 return {
@@ -6,37 +10,56 @@ return {
 	event = "VeryLazy",
 	config = function()
 		local options = settings.plugin_options("which_key")
-		local spec = {
-			{ "<leader>o", group = "Open / Settings" },
-			{ "<leader>w", group = "Window: focus, move, resize, split" },
-			{ "<leader>b", group = "Buffer" },
-			{ "<leader>t", group = "Tabs" },
-			{ "<leader>q", group = "Quit Neovim" },
-		}
-
-		if settings.plugin_enabled("telescope") then
-			table.insert(spec, { "<leader>f", group = "Find" })
-			table.insert(spec, { "<leader>g", group = "Git" })
+		local function group(lhs, name, icon, color, plugin)
+			if plugin and not settings.plugin_enabled(plugin) then
+				return nil
+			end
+			return { lhs, group = name, icon = { icon = icon, color = color } }
 		end
-		if settings.plugin_enabled("lsp") then
-			table.insert(spec, { "<leader>l", group = "Language tools" })
+		-- Font Awesome glyphs: present in every Nerd Font.
+		local spec = {}
+		for _, entry in ipairs({
+			{ "<leader>b", "Buffers", " ", "azure" },
+			{ "<leader>d", "Debug (Python)", " ", "red", "python_debug" },
+			{ "<leader>f", "Find", " ", "green", "telescope" },
+			{ "<leader>g", "Git", " ", "orange", "telescope" },
+			{ "<leader>l", "Language", " ", "purple", "lsp" },
+			{ "<leader>o", "Open", " ", "yellow" },
+			{ "<leader>q", "Quit", " ", "red" },
+			{ "<leader>s", "Sessions", " ", "cyan", "auto_session" },
+			{ "<leader>t", "Tabs", " ", "blue" },
+			{ "<leader>w", "Windows", " ", "azure" },
+		}) do
+			spec[#spec + 1] = group(unpack(entry))
 		end
-		if settings.plugin_enabled("auto_session") then
-			table.insert(spec, { "<leader>s", group = "Sessions" })
-		end
+		local show_icons = options.icons ~= false
 		local setup = {
 			delay = options.delay or 300,
-			preset = options.preset or "modern",
-			icons = { mappings = options.icons ~= false },
+			preset = options.preset or require("mivn.ui.style").get("which_key"),
+			sort = { "local", "order", "group", "alphanum", "mod" },
+			icons = {
+				mappings = show_icons,
+				breadcrumb = "›",
+				separator = "  ",
+				group = show_icons and "" or "+ ",
+				ellipsis = "…",
+			},
 			layout = { spacing = options.spacing or 3, width = options.layout_width or { min = 20, max = 50 } },
 			win = {
-				border = options.border or "rounded",
+				border = options.border or require("mivn.ui.style").border(),
 				padding = options.padding or { 1, 2 },
-				wo = { winblend = options.winblend or 0, winhighlight = "Normal:WhichKeyFloat,FloatBorder:WhichKeyBorder,Title:WhichKeyTitle" },
+				title = true, -- shows the keys typed so far, e.g. " <Space>f "
+				title_pos = "center",
+				wo = {
+					winblend = options.winblend or 0,
+					winhighlight = "Normal:WhichKeyNormal,FloatBorder:WhichKeyBorder,FloatTitle:WhichKeyTitle,FloatFooter:WhichKeyBorder",
+				},
 			},
+			show_help = true, -- footer: <Esc> close, <BS> back
 			spec = spec,
 		}
 		setup = vim.tbl_deep_extend("force", setup, options.setup or {})
 		require("which-key").setup(setup)
+		require("mivn.theme").apply()
 	end,
 }

@@ -1,3 +1,4 @@
+-- Recent typed keys for the status line (settings: key_history).
 local M = {}
 
 local keys = {}
@@ -9,7 +10,7 @@ local function key_limit()
 	if not ok then
 		return 16, false
 	end
-	local config = settings.get().key_history or {}
+	local config = settings.current().key_history or {}
 	return config.size or 16, config.enabled == true
 end
 
@@ -41,6 +42,7 @@ function M.setup()
 		redraw()
 	end, namespace)
 	vim.api.nvim_create_autocmd("User", {
+		group = vim.api.nvim_create_augroup("MivnKeyHistory", { clear = true }),
 		pattern = "MivnSettingsReloaded",
 		callback = redraw,
 	})

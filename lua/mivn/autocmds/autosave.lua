@@ -1,3 +1,4 @@
+-- Saves modified file buffers shortly after edits outside Insert mode (settings: autosave).
 local group = vim.api.nvim_create_augroup("MivnAutoSave", { clear = true })
 local timers = {}
 
@@ -12,12 +13,12 @@ end
 
 local function delay()
 	local ok, settings = pcall(require, "mivn.settings")
-	return ok and settings.get().autosave.delay_ms or 200
+	return ok and settings.current().autosave.delay_ms or 200
 end
 
 local function schedule_save(buf)
 	local ok, settings = pcall(require, "mivn.settings")
-	if ok and not settings.get().autosave.enabled then
+	if ok and not settings.current().autosave.enabled then
 		cleanup(buf)
 		return
 	end
@@ -31,6 +32,9 @@ local function schedule_save(buf)
 	end
 	cleanup(buf)
 	local timer = vim.uv.new_timer()
+	if not timer then
+		return
+	end
 	timers[buf] = timer
 	timer:start(delay(), 0, vim.schedule_wrap(function()
 		if timers[buf] ~= timer then
@@ -38,7 +42,7 @@ local function schedule_save(buf)
 		end
 		cleanup(buf)
 		local settings_ok, current_settings = pcall(require, "mivn.settings")
-		if settings_ok and not current_settings.get().autosave.enabled then
+		if settings_ok and not current_settings.current().autosave.enabled then
 			return
 		end
 		if not vim.api.nvim_buf_is_valid(buf) or not vim.bo[buf].modified then

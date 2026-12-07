@@ -1,0 +1,58 @@
+-- Default value of every MIVN setting. user_config.lua only needs the values it
+-- changes; anything missing or invalid falls back to what is here.
+-- Allowed values and ranges: settings/schema.lua.
+return {
+	theme = {
+		flavour = "mocha",
+		transparent_background = true,
+		transparent_floats = true,
+		cursorline_style = "tint",
+		colors = {
+			primary = "#CBA6F7", secondary = "#A6F7B2", background = "#1E1E2E",
+			text = "#CDD6F4", muted = "#6C7086", surface = "#313244",
+			error = "#F38BA8", warning = "#F9E2AF", success = "#A6E3A1", info = "#89B4FA", visual = "#FAB387",
+		},
+	},
+	-- One choice per component (see ui/style.lua).
+	styles = {
+		borders = "rounded", titles = "pill", statusline = "pills", tabline = "pills",
+		completion = "chips", diagnostics = "tinted", telescope = "modern", which_key = "modern",
+		cmdline = "bottom", terminal = "float", oil = "float", indent = "line",
+	},
+	dashboard = {
+		language = "en",
+		style = "classic",
+		layout = "centered",
+		show_logo = true,
+		title = "MIVN your editor",
+		animation = { enabled = true, effect = "glow", period_ms = 9000, width = 3 },
+	},
+	autosave = { enabled = true, delay_ms = 200 },
+	key_history = { enabled = true, size = 16 },
+	navigation = { disable_arrow_keys = true },
+	editor = {
+		line_numbers = true, relative_numbers = true, number_accent_every = 5, cursorline = true,
+		wrap = true, scrolloff = 0, color_column = 0, show_invisibles = false,
+		tab_width = 4, expand_tabs = false, system_clipboard = false, mouse = true,
+		smart_case = false, search_highlight = true, split_right = false, split_below = false,
+		persistent_undo = false, spell = false, spell_language = "en", inlay_hints = false,
+		smooth_scroll = false, animated_scroll = true, timeout_ms = 1000, update_time_ms = 4000,
+		highlight_yank = true, restore_cursor = true, trim_whitespace = false,
+	},
+	diagnostics = {
+		virtual_text = true, virtual_lines = false, underline = true, update_in_insert = false,
+		severity_sort = false, min_severity = "hint",
+	},
+	statusline = { file_name = "name", show_position = true },
+	languages = { assembly = true, c = true, cpp = true, python = true, bash = true, lua = true },
+	updates = { check = true, interval_hours = 24 },
+	plugins = {
+		catppuccin = true, dashboard = true, which_key = true, noice = true,
+		telescope = true, oil = true, toggleterm = true, treesitter = true,
+		autopairs = true, conform = true, lint = true, lsp = true,
+		completion = true, luasnip = true, friendly_snippets = true,
+		auto_session = true, undotree = true, hlchunk = true, render_markdown = true, python_debug = true,
+	},
+	-- Free-form, per plugin: read by each spec in lua/plugins/.
+	plugin_options = {},
+}

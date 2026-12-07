@@ -1,4 +1,4 @@
--- Reload files changed outside Neovim whenever the buffer has no local edits.
+-- Reload files changed outside Neovim when the buffer has no unsaved edits.
 vim.opt.autoread = true
 vim.opt.confirm = false
 
@@ -8,12 +8,16 @@ vim.api.nvim_create_autocmd({ "BufEnter", "FocusGained", "CursorHold", "CursorHo
 	command = "silent! checktime",
 })
 
--- External changes take precedence; don't show Neovim's save/reload question.
+-- Clean buffer changed on disk: reload silently. Buffer with unsaved edits
+-- ("conflict") or file deleted: let Neovim ask, so no edit is ever lost.
 vim.api.nvim_create_autocmd("FileChangedShell", {
 	group = group,
 	callback = function()
-		if vim.v.fcs_reason == "changed" then
+		local reason = vim.v.fcs_reason
+		if reason == "changed" then
 			vim.v.fcs_choice = "reload"
+		elseif reason == "conflict" or reason == "deleted" then
+			vim.v.fcs_choice = "ask"
 		end
 	end,
 })

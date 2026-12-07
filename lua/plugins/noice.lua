@@ -1,3 +1,6 @@
+-- Noice, MIVN style: the command line is a filled bar with a pill title, like the
+-- Telescope prompt; each mode (command, search, Lua, help, shell) has its own icon
+-- and title. Completion menu matches Telescope results. Options: plugin_options.noice.
 return {
 	"folke/noice.nvim",
 	event = "VeryLazy",
@@ -8,6 +11,10 @@ return {
 	config = function()
 		local options = require("mivn.settings").plugin_options("noice")
 		local cmdline_size = options.cmdline_size or { width = 25, height = "auto" }
+		local style = require("mivn.ui.style")
+		local positions = { bottom = { row = "95%", col = "50%" }, center = { row = "40%", col = "50%" }, top = { row = 2, col = "50%" } }
+		local cmdline_style = style.get("cmdline")
+		local border = options.border or style.border()
 		local popupmenu_size = options.popupmenu_size or { width = 60, height = 10 }
 		local setup = {
 			notify = {
@@ -16,7 +23,16 @@ return {
 			},
 			cmdline = {
 				enabled = options.cmdline ~= false,
-				view = "cmdline_popup",
+				view = cmdline_style == "classic" and "cmdline" or "cmdline_popup",
+				format = {
+					cmdline = { pattern = "^:", icon = "❯", lang = "vim", title = " MIVN · Command " },
+					search_down = { kind = "search", pattern = "^/", icon = " ↓", lang = "regex", title = " Search " },
+					search_up = { kind = "search", pattern = "^%?", icon = " ↑", lang = "regex", title = " Search " },
+					filter = { pattern = "^:%s*!", icon = "", lang = "bash", title = " Shell " },
+					lua = { pattern = { "^:%s*lua%s+", "^:%s*lua%s*=%s*", "^:%s*=%s*" }, icon = "", lang = "lua", title = " Lua " },
+					help = { pattern = "^:%s*he?l?p?%s+", icon = "", title = " Help " },
+					input = { view = "cmdline_input", icon = "✎ ", title = " Input " },
+				},
 			},
 			popupmenu = {
 				enabled = options.popupmenu ~= false,
@@ -26,20 +42,24 @@ return {
 			},
 			views = {
 				cmdline_popup = {
-					position = options.cmdline_position or { row = "95%", col = "50%" },
+					position = options.cmdline_position or positions[cmdline_style] or positions.bottom,
 					size = cmdline_size,
-					border = { style = options.border or "rounded" },
+					border = { style = border, padding = { 0, 1 } },
+					win_options = {
+						winhighlight = { Normal = "NoiceCmdlinePopup", FloatBorder = "NoiceCmdlinePopupBorder" },
+					},
 				},
 				popupmenu = {
 					relative = "editor",
 					position = options.popupmenu_position or { row = 8, col = "50%" },
 					size = popupmenu_size,
 					border = {
-						style = options.border or "rounded",
+						style = border,
 						padding = { 0, 1 },
 					},
 					win_options = {
-						winhighlight = { Normal = "Normal", FloatBorder = "NoiceCmdlinePopupBorder" },
+						winhighlight = { Normal = "NoicePopupmenu", FloatBorder = "NoicePopupmenuBorder",
+							CursorLine = "NoicePopupmenuSelected", PmenuMatch = "NoicePopupmenuMatch" },
 					},
 				},
 			},

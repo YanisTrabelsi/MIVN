@@ -1,3 +1,5 @@
+-- Closes brackets and quotes as you type; works with the completion menu.
+-- Options: plugin_options.autopairs.
 return {
 	"windwp/nvim-autopairs",
 	enabled = require("mivn.settings").plugin_enabled("autopairs"),
