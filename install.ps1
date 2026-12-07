@@ -9,16 +9,21 @@ $Backup = $null
 New-Item -ItemType Directory -Path $TmpDir | Out-Null
 
 try {
-    $ArchivePath = Join-Path $TmpDir "mivn.zip"
-    $ZipUrl = "https://github.com/$Repo/archive/refs/heads/$Branch.zip"
-
-    Write-Host "==> Downloading MIVN ($Branch)..."
-    Invoke-WebRequest -Uri $ZipUrl -OutFile $ArchivePath
-
-    Write-Host "==> Extracting..."
-    Expand-Archive -Path $ArchivePath -DestinationPath $TmpDir -Force
-
     $ExtractedFolder = Join-Path $TmpDir "MIVN-$Branch"
+
+    # With git, MIVN is cloned so it can update itself later (:MivnUpdate).
+    # Without git, a snapshot is downloaded instead (no automatic updates).
+    if (Get-Command git -ErrorAction SilentlyContinue) {
+        Write-Host "==> Cloning MIVN ($Branch)..."
+        git clone --quiet --branch $Branch "https://github.com/$Repo.git" $ExtractedFolder
+        if ($LASTEXITCODE -ne 0) { throw "git clone failed" }
+    }
+    else {
+        Write-Host "==> git not found: downloading a snapshot of MIVN ($Branch, no automatic updates)..."
+        $ArchivePath = Join-Path $TmpDir "mivn.zip"
+        Invoke-WebRequest -Uri "https://github.com/$Repo/archive/refs/heads/$Branch.zip" -OutFile $ArchivePath
+        Expand-Archive -Path $ArchivePath -DestinationPath $TmpDir -Force
+    }
 
     if (Test-Path $Target) {
         $Backup = "$Target.bak." + (Get-Date -Format "yyyyMMddHHmmss")

@@ -18,11 +18,16 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "==> Downloading MIVN (${BRANCH})..."
-curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" -o "${TMP_DIR}/mivn.tar.gz"
-
-echo "==> Extracting..."
-tar -xzf "${TMP_DIR}/mivn.tar.gz" -C "${TMP_DIR}"
+# With git, MIVN is cloned so it can update itself later (:MivnUpdate).
+# Without git, a snapshot is downloaded instead (no automatic updates).
+if command -v git >/dev/null 2>&1; then
+	echo "==> Cloning MIVN (${BRANCH})..."
+	git clone --quiet --branch "${BRANCH}" "https://github.com/${REPO}.git" "${TMP_DIR}/MIVN-${BRANCH}"
+else
+	echo "==> git not found: downloading a snapshot of MIVN (${BRANCH}, no automatic updates)..."
+	curl -fsSL "https://github.com/${REPO}/archive/refs/heads/${BRANCH}.tar.gz" -o "${TMP_DIR}/mivn.tar.gz"
+	tar -xzf "${TMP_DIR}/mivn.tar.gz" -C "${TMP_DIR}"
+fi
 
 if [ -e "${TARGET}" ] || [ -L "${TARGET}" ]; then
 	BACKUP="${TARGET}.bak.$(date +%Y%m%d%H%M%S)"

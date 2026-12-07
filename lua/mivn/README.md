@@ -1,22 +1,56 @@
-# MIVN configuration map
+# MIVN code map
 
-Start with [`user_config.lua`](user_config.lua). It is the only settings file most people need to edit: appearance, dashboard, auto-save, language servers, plugin switches, and plugin options are grouped there with comments.
+For using MIVN, see the [main README](../../README.md). This page is for changing it.
+
+## Where things live
+
+| I want to… | Go to |
+|---|---|
+| Change a setting, turn a plugin on/off | `user_config.lua` (or the settings panel, `<Space>os`) |
+| Change a default value or what values are allowed | `settings/defaults.lua`, `settings/schema.lua` |
+| Show a setting in the settings panel | `ui/settings_panel.lua`, `sections` table |
+| Add a style choice | `ui/style.lua` `choices`, read it with `style.get(name)`; default in `settings/defaults.lua`, comment in `user_config.lua` |
+| Change a color or highlight group | `theme.lua`: palette roles from `theme.colors`, shared tokens (frame, bar, selection, pill) in `M.tokens` |
+| Open a MIVN-styled window | `ui/float.lua` (`open`, `hints`, `center`, `close`) |
+| Add or change a global keymap | `keymaps.lua` |
+| Change a plugin's keymap or setup | `../plugins/<plugin>.lua` |
+| Add an LSP server, or change which language enables it | `lsp.lua`; options in `plugin_options.lsp.servers` |
+| Change an editor option or the diagnostics display | `options.lua` |
+| Add a user command | `commands.lua` |
+| Add a contributor / a dashboard tip | `contributors.lua` / `tips.lua` |
+| Add a snippet | `../snippets/<language>.lua` |
+
+## Modules
 
 | File | Purpose |
 |---|---|
-| `settings.lua` | Reads and validates `user_config.lua`; reloads it after save; tells you when a restart is needed. |
-| `theme.lua` | Applies colors, transparency, and Catppuccin options. |
-| `dashboard.lua` | Builds the dashboard and its slow title glow. |
-| `keymaps.lua` | Defines normal editor shortcuts independently from WhichKey. |
-| `key_history.lua` | Tracks recent typed keys for the status bar, with configurable enable and length settings. |
-| `../autocmd/status.lua` | Restores MIVN's status line and number column when leaving the dashboard. |
-| `../plugins/*.lua` | One Lazy.nvim specification per plugin; reads enable switches and options from `user_config.lua`. |
-| `../snippets/*.lua` | One LuaSnip collection per language. |
+| `init.lua` | Boot order: options → theme → autocmds → tabline → smooth scroll → keymaps → key history → commands → updates → plugins. |
+| `user_config.lua` | The settings the user edits. |
+| `settings/init.lua` | Loads `user_config.lua` over the defaults, live-reloads it on save. `get()` returns a copy, `current()` the shared table (hot paths, read only), `set(path, value)` writes one value into the file and reloads. |
+| `settings/defaults.lua` | Default value of every setting. |
+| `settings/schema.lua` | Validation: allowed choices, number ranges, colors, types. Invalid values fall back to their default. |
+| `settings/file.lua` | Edits one value in `user_config.lua`, keeping comments. |
+| `options.lua` | Vim options, filetypes, undo directory, diagnostics; `apply()` re-applies `editor`/`diagnostics` live. |
+| `theme.lua` | Every highlight group, built from the palette; Catppuccin setup. |
+| `keymaps.lua` | Global keymaps and the arrow-key switch. |
+| `commands.lua` | `:MivnSettings`, `:MivnSettingsFile`, `:MivnSettingsReload`, `:MivnContributors`, `:MivnUpdate`. |
+| `update.lua` | Update check (background, `updates.*`) and install (stash, fast-forward, restore edits). |
+| `lsp.lua` | Known servers, language → server mapping, enable rules. |
+| `key_history.lua` | Recent keys shown in the status line. |
+| `contributors.lua`, `tips.lua` | Leaderboard data, dashboard tips (en/fr, same order in both lists). |
+| `asm_indent.lua` | Assembly `indentexpr`. |
+| `autocmds/` | `autosave`, `cursor` (themed cursor), `editing` (yank flash, restore position, trim spaces), `external_changes` (reload files changed on disk), `status` (restores status line / number column). |
+| `ui/` | Everything MIVN draws itself: `style`, `float`, `statusline`, `statuscolumn`, `tabline`, `smooth_scroll`, `dashboard`, `leaderboard`, `settings_panel`, `arrow_shame`. |
+| `../plugins/*.lua` | One lazy.nvim spec per plugin, gated by its `plugins` switch and lazy-loaded where possible. |
 
-Use `:MivnSettings` to open the settings file. A normal save reloads live appearance, dashboard, auto-save, key history, navigation, and language enablement; use `:MivnSettingsReload` to force a reload. Set `key_history.enabled` to `false` to hide recent keys or change `key_history.size` (1–100) to choose the list length. Set `navigation.disable_arrow_keys` to `false` to restore arrow-key navigation; changes apply immediately. Plugin switches and plugin options require a Neovim restart. If Lua syntax is invalid, MIVN keeps the last valid settings and reports the error.
+## How settings flow
 
-Every key under `plugins` controls one plugin or dependency group. Set it to `false` to disable it and back to `true` to enable it. LuaSnip and Friendly Snippets can be switched independently; they also depend on the main completion plugin being enabled. Each `plugin_options` table exposes MIVN's common settings; for advanced setup, use that plugin's native fields inside its `setup` table. LSP server options go under `plugin_options.lsp.servers`; extra servers can be added with `enabled = true`, and optionally `ensure_installed = true`.
+`user_config.lua` → `settings` (merge over defaults, validate) → read by modules and plugin specs. On save (or a change in the panel) the live parts re-apply and the `User MivnSettingsReloaded` event fires; modules that depend on settings listen to it. Plugin switches and `plugin_options` need a restart, and MIVN says so. A syntax error keeps the last valid settings.
 
-WhichKey shows the available mappings after pressing the leader key. Its group labels follow the plugin switches, while the actual shortcuts live in `keymaps.lua` or with their plugin, so turning WhichKey off does not remove those shortcuts. Snippets are expanded by typing their trigger and pressing Tab. Undotree opens with its history and diff visible; `j`/`k` and the arrow keys immediately switch the current buffer to the selected history state, `<Enter>` applies the selected state, and `q` closes the panel. These history changes remain undoable until you save the file.
+LSP: a server runs if any of its `languages` is `true`, unless `plugin_options.lsp.servers.<name>.enabled` says otherwise. Extra servers run with `enabled = true` (add `ensure_installed = true` to install them with Mason).
 
-For a new plugin, add its `true`/`false` switch and option table in `user_config.lua`, then read those values from that plugin's Lazy.nvim specification. Keep each plugin's setup in its own file under `lua/plugins/`.
+## Adding a plugin
+
+1. Add a switch under `plugins` in `settings/defaults.lua` and `user_config.lua`; add its options under `plugin_options` in `user_config.lua` (and in `settings/schema.lua` if some must be tables).
+2. Create `../plugins/<name>.lua` with `enabled = require("mivn.settings").plugin_enabled("<name>")`, a lazy-loading trigger (`event`, `cmd`, `keys`, `ft`), and options from `settings.plugin_options("<name>")`.
+3. Colors: add highlight groups in `theme.lua` from the palette roles. Leader group: add it in `../plugins/whichkey.lua`.

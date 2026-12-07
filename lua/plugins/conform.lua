@@ -1,3 +1,5 @@
+-- Formatting on save (Python: Ruff); <leader>lf formats on demand (mivn/keymaps.lua).
+-- Options: plugin_options.conform.
 local settings = require("mivn.settings")
 
 return {

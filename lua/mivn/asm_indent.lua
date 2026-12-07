@@ -1,3 +1,4 @@
+-- Assembly indentexpr (used by after/ftplugin/asm.lua): labels and directives at column 0.
 local M = {}
 
 function M.get_indent()

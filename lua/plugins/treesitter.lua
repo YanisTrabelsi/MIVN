@@ -1,3 +1,5 @@
+-- Treesitter (main branch): syntax highlighting and indentation. Parsers listed
+-- below are installed on first start. Options: plugin_options.treesitter.
 return {
 	"nvim-treesitter/nvim-treesitter",
 	enabled = require("mivn.settings").plugin_enabled("treesitter"),
@@ -35,6 +37,7 @@ return {
 		ts.setup(setup)
 
 		vim.api.nvim_create_autocmd("FileType", {
+			group = vim.api.nvim_create_augroup("MivnTreesitter", { clear = true }),
 			pattern = vim.tbl_keys(supported),
 			callback = function(event)
 				if vim.api.nvim_buf_is_loaded(event.buf) then

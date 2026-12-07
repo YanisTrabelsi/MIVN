@@ -1,3 +1,6 @@
+-- Global keymaps. Plugin-specific keys live in their spec under lua/plugins/.
+-- Leader groups: b buffers, d debug, f find, g git, l LSP, o open, q quit,
+-- s session, t tabs, w windows (labels in plugins/whichkey.lua).
 local M = {}
 
 local arrow_keys = { "<Up>", "<Down>", "<Left>", "<Right>" }
@@ -18,7 +21,7 @@ local function apply_key_group(keys, description, disabled)
 end
 
 function M.apply_navigation_settings()
-	local navigation = require("mivn.settings").get().navigation
+	local navigation = require("mivn.settings").current().navigation
 	apply_key_group(arrow_keys, arrow_map_description, navigation.disable_arrow_keys)
 end
 
@@ -28,6 +31,7 @@ function M.setup()
 		vim.keymap.set("n", lhs, rhs, { desc = description, silent = true })
 	end
 
+	vim.keymap.set("n", "<Space>", "<Nop>", { silent = true }) -- leader only
 	map("<leader>os", "<cmd>MivnSettings<cr>", "Edit MIVN settings")
 	map("<leader>oc", function()
 		vim.cmd.edit(vim.fn.fnameescape(vim.fn.stdpath("config") .. "/init.lua"))
@@ -61,6 +65,7 @@ function M.setup()
 	map("<leader>t>", "<cmd>tabmove +1<cr>", "Move tab right")
 	map("<leader>t<", "<cmd>tabmove -1<cr>", "Move tab left")
 	map("<leader>qq", "<cmd>qa<cr>", "Quit Neovim")
+	vim.keymap.set("t", "<C-Space>", [[<C-\><C-n>]], { desc = "Leave terminal input and navigate its buffer", silent = true })
 
 	M.apply_navigation_settings()
 	local group = vim.api.nvim_create_augroup("MivnNavigationSettings", { clear = true })
@@ -88,19 +93,43 @@ function M.setup()
 		map("<leader>bb", "<cmd>buffers<cr>", "List open buffers")
 	end
 	if settings.plugin_enabled("oil") then
-		map("<leader>of", "<cmd>Oil --float<cr>", "File explorer")
+		-- Layout from styles.oil: float, sidebar (left panel) or fullscreen.
+		map("<leader>of", function()
+			local style = require("mivn.ui.style").get("oil")
+			if style == "sidebar" then
+				-- Toggle: close the sidebar when one is already open in this tab.
+				for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+					if vim.w[win].mivn_oil_sidebar and vim.api.nvim_win_is_valid(win) and #vim.api.nvim_tabpage_list_wins(0) > 1 then
+						vim.api.nvim_win_close(win, false)
+						return
+					end
+				end
+				vim.cmd("topleft vsplit | vertical resize 34")
+				vim.wo.winfixwidth = true
+				vim.w.mivn_oil_sidebar = true
+				vim.cmd("Oil")
+			elseif style == "fullscreen" then
+				vim.cmd("Oil")
+			else
+				vim.cmd("Oil --float")
+			end
+		end, "File explorer")
 	end
 	if settings.plugin_enabled("lsp") then
-		map("<leader>lg", vim.lsp.buf.definition, "Go to definition")
-		map("<leader>lR", vim.lsp.buf.references, "Find references")
-		map("<leader>li", vim.lsp.buf.implementation, "Go to implementation")
-		map("<leader>lt", vim.lsp.buf.type_definition, "Go to type definition")
-		map("<leader>ld", vim.diagnostic.setloclist, "List diagnostics")
-		map("<leader>ln", vim.diagnostic.goto_next, "Next diagnostic")
-		map("<leader>lp", vim.diagnostic.goto_prev, "Previous diagnostic")
-		map("<leader>lh", vim.lsp.buf.hover, "Hover documentation")
-		map("<leader>lr", vim.lsp.buf.rename, "Rename symbol")
-		map("<leader>la", vim.lsp.buf.code_action, "Code action")
+		-- Wrapped in functions: touching vim.lsp here would load it at startup.
+		local function lsp(name)
+			return function() vim.lsp.buf[name]() end
+		end
+		map("<leader>lg", lsp("definition"), "Go to definition")
+		map("<leader>lR", lsp("references"), "Find references")
+		map("<leader>li", lsp("implementation"), "Go to implementation")
+		map("<leader>lt", lsp("type_definition"), "Go to type definition")
+		map("<leader>ld", function() vim.diagnostic.setloclist() end, "List diagnostics")
+		map("<leader>ln", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next diagnostic")
+		map("<leader>lp", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous diagnostic")
+		map("<leader>lh", lsp("hover"), "Hover documentation")
+		map("<leader>lr", lsp("rename"), "Rename symbol")
+		map("<leader>la", lsp("code_action"), "Code action")
 		map("<leader>lf", function()
 			if settings.plugin_enabled("conform") then
 				require("conform").format({ async = true, lsp_format = "fallback" })

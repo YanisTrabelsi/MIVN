@@ -1,217 +1,317 @@
-# MIVN — Neovim Config
+# MIVN
 
-A Neovim configuration with a customizable dashboard and language tools.
+**MIVN Is Very Nice**: a ready-to-use Neovim setup. It starts in about 35 ms and keeps one look across every window. It has a settings panel, so nothing has to be configured in Lua, and it updates itself.
 
-## Color Palette
+- **Find anything**: files, text, buffers and Git history with Telescope; folders you edit like text with Oil.
+- **Code**: language servers for Python, C/C++, Lua, Bash and Assembly; completion, 150+ snippets, formatting, linting and a Python debugger.
+- **Comfort**: auto-save, smooth scrolling, a floating terminal, sessions per folder, undo history as a tree.
+- **Your way**: every option, color and style is in a settings panel (`Space` `o` `s`), in English or French.
 
-| Role      | Hex       | Usage                              |
-|-----------|-----------|------------------------------------|
-| Primary   | `#CBA6F7` | Borders, icons, highlights (default) |
-| Secondary | `#A6F7B2` | Search, keybinds, active elements (default) |
-| Text      | `#CDD6F4` | Main UI labels |
-| Muted     | `#6C7086` | Secondary labels |
-| Surface   | `#313244` | Opaque floating windows |
-| Error     | `#F38BA8` | Errors and command status |
-| Warning   | `#F9E2AF` | Warnings and changed values |
-| Success   | `#A6E3A1` | Success state |
-| Info      | `#89B4FA` | Informational labels |
-| Visual    | `#FAB387` | Visual mode status |
+---
 
-Edit these roles under `theme.colors` in [lua/mivn/user_config.lua](lua/mivn/user_config.lua). The dashboard title has a slow, soft glow; set `dashboard.animation.enabled = false` to turn it off.
+**Contents:** [Install](#install) · [Update](#update) · [First steps](#first-steps) · [Settings](#settings) · [Look and styles](#look-and-styles) · [Keys](#keys) · [Features](#features) · [Plugins](#plugins) · [Commands](#commands) · [Troubleshooting](#troubleshooting) · [For contributors](#for-contributors)
 
-## Plugins
+---
 
-### UI
-- **catppuccin** — Colorscheme (mocha, transparent background)
-- **dashboard-nvim** — Start screen with ASCII header
-- **noice.nvim** — Floating cmdline and popup menu; notifications use Neovim's built-in message display
-- **which-key.nvim** — Keybind popup on leader
-- **hlchunk.nvim** — Indent guides and chunk highlighting
-- **render-markdown.nvim** — Render Markdown in Neovim buffers
+## Install
 
-### Navigation
-- **telescope.nvim** — Fuzzy finder (files, grep, buffers, git)
-- **oil.nvim** — File explorer as an editable buffer (replaces netrw), with a floating window mode
+### Requirements
 
-### Editor
-- **nvim-treesitter** — Syntax highlighting and indentation
-- **nvim-autopairs** — Auto close brackets and quotes
-- **toggleterm.nvim** — Floating terminal (`<leader>ot`)
-- **undotree** — Visual undo history (`<leader>u`); `j`/`k` switch live between states
-- **conform.nvim** — Format Python with Ruff on save
-- **nvim-lint** — Lint Python with Flake8
-- **Auto-save** — Saves edits after a short delay outside Insert mode and on leaving Insert mode; formatters run only on save
-
-### LSP
-- **nvim-lspconfig** + **mason.nvim** — LSP management; Mason installs Pyright, Bash Language Server, Lua Language Server, and Clangd on supported platforms
-- **nvim-cmp** — Autocompletion; LuaSnip and Friendly Snippets can be toggled separately
-- **asm-lsp** — Assembly instruction completion, hover documentation, and operand signature help; enabled when installed on `PATH`
-
-For Assembly files, completion appears while typing or can be opened with `<C-Space>`. Use `K` over an instruction for its documentation and `<C-k>` in insert mode for operand signature help. Assembly indentation keeps labels and directives at column zero and indents instructions beneath labels by four spaces. `asm-lsp` defaults to x86/x86-64; set the architecture and assembler for a project in its `.asm-lsp.toml` file when using another target. For example, ARM64 GAS projects can use:
-
-```toml
-[default_config]
-assembler = "gas"
-instruction_set = "arm64"
-```
-
-### Session
-- **auto-session** — Automatic session save per directory, with manual restore
-
-### Personalization
-- Open **Edit MIVN settings** from the dashboard, press `<leader>os`, or run `:MivnSettings`. It opens [lua/mivn/user_config.lua](lua/mivn/user_config.lua), a normal Lua file with editable values and comments explaining each plugin. Save it to reload appearance, dashboard, auto-save, key history, and LSP language enablement. Plugin on/off switches and plugin options require restarting Neovim. If the file has a Lua syntax error, MIVN keeps the last valid settings and reports the error.
-- Each entry under `plugins` can be set to `false` to disable that plugin, or `true` to re-enable it. Related settings are grouped under `plugin_options` (Catppuccin, WhichKey, Telescope, Oil, ToggleTerm, Treesitter, completion, formatters, linters, LSP servers, sessions, Noice and more). Plugin options include common settings and an advanced `setup` table for the plugin's native configuration; LSP servers have their own options. Set `theme.transparent_floats` or `theme.transparent_background` to `false` only if you want opaque windows; both are transparent by default. Neovim's native notifications remain enabled by default.
-- Files changed outside Neovim are reloaded automatically when their buffers have no unsaved local edits. MIVN auto-saves edits outside Insert mode, so configuration files update without a write confirmation prompt.
-- The status bar shows the most recent typed keys, with the newest key at the right. Change `key_history.enabled` and `key_history.size` in `lua/mivn/user_config.lua` to disable the history or choose how many keys it keeps (1–100).
-- In a ToggleTerm window, press `<C-Space>` to leave terminal input mode and move through terminal output with normal-mode navigation keys. Press `i` to return to terminal input.
-- In Undotree (`<leader>u`), `j`/`k` or the arrow keys move through history and immediately show that version in the buffer; `<Enter>` applies the selected version, and `q` closes the history. The diff panel stays visible while browsing. These switches only change the current buffer and remain undoable; save the file normally to write it to disk.
-
-## Keybinds
-
-Leader key: `<Space>`
-
-| Key | Action |
+| Needed | Why |
 |---|---|
-| `<leader><leader>` / `<leader>ff` | Find files |
-| `<leader>fr` / `<leader>fg` / `<leader>fh` | Recent files / search in files / help tags |
-| `<leader>fb` / `<leader>bb` | Open buffers / choose a buffer |
-| `<leader>gf` / `<leader>gs` / `<leader>gc` | Git files / status / commits |
-| `<leader>bd` / `<leader>bn` / `<leader>bp` | Delete / next / previous buffer |
-| `<leader>os` / `<leader>oc` / `<leader>od` | MIVN settings / `init.lua` / dashboard |
-| `<leader>of` / `<leader>ot` | File explorer / terminal |
-| `<leader>wh` / `wj` / `wk` / `wl` | Focus left / down / up / right window |
-| `<leader>wH` / `wJ` / `wK` / `wL` | Move window to left / bottom / top / right edge |
-| `<leader>w+` / `w-` | Increase / decrease window height |
-| `<leader>w>` / `w<` | Increase / decrease window width |
-| `<leader>w=` | Equalize window sizes |
-| `<leader>wv` / `ws` / `wq` | Split vertically / horizontally / close window |
-| `<leader>to` / `tc` | Open / close tab |
-| `<leader>tn` / `tp` / `tf` / `tl` | Next / previous / first / last tab |
-| `<leader>t>` / `t<` | Move tab right / left |
-| `<leader>ww` | Save current buffer |
-| `<leader>qq` | Quit Neovim |
-| `<leader>ss` / `sr` / `sf` | Save / restore / find session |
-| `<leader>lg` / `lR` / `li` / `lt` | Definition / references / implementation / type definition |
-| `<leader>lh` / `lr` / `la` / `ld` / `ln` / `lp` / `lf` | Hover / rename / code action / diagnostic list / next / previous / format |
-| `K` (ASM) / `<C-k>` in Insert mode | Instruction docs / operand help |
+| **Neovim 0.12** or newer | MIVN uses its newest APIs |
+| **git** | installs the plugins, and lets MIVN update itself |
+| A **[Nerd Font](https://www.nerdfonts.com/)** in your terminal | icons, rounded status bar |
+| **[ripgrep](https://github.com/BurntSushi/ripgrep)** (`rg`) | text search in files |
+| *Optional:* Ruff, Flake8 | Python formatting and warnings |
+| *Optional:* `asm-lsp` (`brew install asm-lsp` or `cargo install asm-lsp`) | Assembly completion and docs |
 
-WhichKey labels the main groups directly: `b` means **Buffer**, `t` means **Tabs**, and `w` means **Window**. It shows each shortcut's action; disabling WhichKey does not remove the shortcuts. Plugin-specific mappings only appear when their plugin is enabled.
+Language servers (Pyright, clangd, Lua, Bash) are installed for you by Mason on first use.
 
-### Snippets
-
-Type a trigger in Insert mode and press `<Tab>` to expand it, like VS Code. `<Tab>` and `<S-Tab>` move through snippet fields; snippets are not launched from WhichKey. There are now more than 100 triggers across Assembly, C, C++, Python, Bash, Lua, JavaScript, TypeScript, HTML, CSS and JSON. Examples include `main`, `arm64_func`, `syscall`, `pytest`, `dataclass`, `class`, `async`, `component`, `html5`, `section`, `transition`, `flex` and `obj`. Snippet definitions live in `lua/snippets/`, one file per language; `lua/snippets/init.lua` registers their filetypes.
-
-## Structure
-
-```
-~/.config/nvim/
-├── README.md
-├── after/
-│   └── ftplugin/
-│       └── asm.lua
-├── init.lua
-├── install.ps1
-├── install.sh
-├── lua/
-│   ├── asm_indent.lua
-│   ├── autocmd/
-│   │   ├── autosave.lua
-│   │   ├── cursor.lua
-│   │   ├── external_changes.lua
-│   │   ├── status.lua
-│   │   └── tabline.lua
-│   ├── plugins/
-│   │   ├── auto-session.lua
-│   │   ├── autopairs.lua
-│   │   ├── catppuccin.lua
-│   │   ├── conform.lua
-│   │   ├── completion.lua
-│   │   ├── dashboard.lua
-│   │   ├── hlchunk.lua
-│   │   ├── lsp.lua
-│   │   ├── noice.lua
-│   │   ├── nvim-lint.lua
-│   │   ├── oil.lua
-│   │   ├── render-markdown.lua
-│   │   ├── telescope.lua
-│   │   ├── toggleterm.lua
-│   │   ├── treesitter.lua
-│   │   ├── whichkey.lua
-│   │   └── undotree.lua
-│   ├── mivn/
-│   │   ├── README.md
-│   │   ├── dashboard.lua
-│   │   ├── keymaps.lua
-│   │   ├── settings.lua
-│   │   ├── user_config.lua
-│   │   └── theme.lua
-│   ├── snippets/
-│   │   ├── asm.lua
-│   │   ├── c.lua
-│   │   ├── cpp.lua
-│   │   ├── css.lua
-│   │   ├── html.lua
-│   │   ├── init.lua
-│   │   ├── javascript.lua
-│   │   ├── json.lua
-│   │   ├── lua.lua
-│   │   ├── python.lua
-│   │   ├── sh.lua
-│   │   └── typescript.lua
-│   ├── statuscolumn.lua
-│   ├── statusline.lua
-│   └── tabline.lua
-└── tools/
-    └── gdb-dashboard.gdbinit
-```
-
-## Requirements
-
-- Neovim >= 0.11.0 (the LSP setup uses Neovim's `vim.lsp.config()` API)
-- [lazy.nvim](https://github.com/folke/lazy.nvim) (auto-bootstrapped)
-- A [Nerd Font](https://www.nerdfonts.com/) for icons
-- [ripgrep](https://github.com/BurntSushi/ripgrep) for Telescope live grep
-- **clangd**: auto-installed by Mason on most platforms (macOS Intel/ARM, Linux x86_64, Windows). On **Linux aarch64** (e.g. Fedora ARM), Mason has no precompiled binary for this architecture — the config detects this automatically and skips it, but you'll need to install it yourself via your package manager (e.g. `sudo dnf install clang-tools-extra` on Fedora) before opening a C/C++ file. Everything else installs and works normally.
-- **asm-lsp**: install with `brew install asm-lsp` on macOS, or `cargo install asm-lsp` on other platforms. Neovim enables it when the `asm-lsp` executable is available on `PATH`. Its default instruction set is x86/x86-64. Set `instruction_set` and `assembler` in a project `.asm-lsp.toml` for ARM64 or other Assembly targets.
-- **Python formatting and linting**: install Ruff and Flake8 and make both available on `PATH`.
-
-## Installation
-
-### Option 1 — git clone
-
-```bash
-git clone git@github.com:YanisTrabelsi/MIVN.git ~/.config/nvim
-nvim
-```
-
-### Option 2 — curl
-
-If you don't have SSH keys set up, run the install script — it downloads the latest snapshot and backs up any existing config automatically:
+### macOS / Linux
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/YanisTrabelsi/MIVN/main/install.sh | bash
 nvim
 ```
 
-### Option 3 — Windows (PowerShell)
+The script installs MIVN in `~/.config/nvim` and moves any existing config to `~/.config/nvim.bak.<date>`. When git is available it clones the repository, so MIVN can update itself later.
 
-`install.sh` is a bash script and won't run in `cmd`/PowerShell directly. Two options:
+Or clone it yourself:
 
-**a) WSL / Git Bash** — behaves like Linux/macOS, use Option 1 or 2 above (config goes to `~/.config/nvim`).
+```bash
+git clone https://github.com/YanisTrabelsi/MIVN.git ~/.config/nvim
+nvim
+```
 
-**b) Native Windows** — use the PowerShell script instead (config goes to `%LOCALAPPDATA%\nvim`):
+### Windows
+
+In PowerShell (config goes to `%LOCALAPPDATA%\nvim`):
 
 ```powershell
 irm https://raw.githubusercontent.com/YanisTrabelsi/MIVN/main/install.ps1 | iex
 nvim
 ```
 
-> If PowerShell blocks the script, run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
+If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. Use Windows Terminal for colors and icons, and install ripgrep with `winget install BurntSushi.ripgrep.MSVC`. In WSL or Git Bash, follow the macOS / Linux steps.
 
-## Requirements (Windows)
+### First launch
 
-Same as above, plus:
-- A terminal that renders true color and Nerd Font glyphs correctly (Windows Terminal recommended)
-- ripgrep via `winget install BurntSushi.ripgrep.MSVC` or `scoop install ripgrep`
+The first start downloads the plugins (about a minute). Let it finish, then restart Neovim.
 
-Lazy.nvim will automatically install all plugins on first launch.
+> **Try MIVN next to your own config:** clone it to `~/.config/mivn` and start it with `NVIM_APPNAME=mivn nvim`.
+
+## Update
+
+MIVN looks for a new version in the background, at most once a day. When there is one, a window lists what changed:
+
+| Key | Action |
+|---|---|
+| `Enter` | install it, then `Enter` again to restart Neovim |
+| `l` | ask again later |
+| `s` | skip this version |
+
+Run `:MivnUpdate` to check right away. To turn the check off or change its interval, go to the settings panel → **Advanced**, or set `updates` in `user_config.lua`.
+
+Your work is safe during an update:
+
+- **Backup**: your `user_config.lua` is first copied to `~/.local/state/nvim/mivn/backups/`.
+- **Your edits are kept**: if you changed a file that the update also changes, your version stays.
+- **Your own commits**: if your copy has commits of its own, MIVN does not touch it and asks you to run `git pull` yourself.
+
+Automatic updates need a git install. If MIVN was installed without git, run the install script again to update.
+
+## First steps
+
+The leader key is **Space**. Press it and wait: a popup lists every shortcut.
+
+| Keys | What it does |
+|---|---|
+| `Space` `Space` | find a file in the project |
+| `Space` `f` `g` | search text in every file |
+| `Space` `f` `r` | reopen a recent file |
+| `Space` `o` `f` | file explorer (edit the list to rename, delete with `dd`, save to apply) |
+| `Space` `o` `t` | terminal (`Ctrl-D` closes it) |
+| `Space` `o` `s` | **settings panel** |
+| `Space` `u` | undo history |
+| `Space` `l` `a` | quick fixes for the current line |
+| `Space` `q` `q` | quit |
+
+The start screen offers the same entries, and shows a tip each time it opens.
+
+## Settings
+
+Open the panel with `Space` `o` `s`, `s` on the start screen, or `:MivnSettings`.
+
+| In the panel | Key |
+|---|---|
+| Move | `j` / `k` (`Tab` jumps to the next section) |
+| Open a section | `Enter`, or its number `1`–`9` |
+| Change a value | `Enter` (toggle, next choice, or type a value), `h` / `l` to step |
+| Open the settings file | `e` |
+| Close | `q` |
+
+The panel has nine sections:
+
+| # | Section | What you set there |
+|---|---|---|
+| 1 | Appearance | Catppuccin flavour, transparency, cursor line, the 11 palette colors |
+| 2 | Styles | the look of each part (see [Look and styles](#look-and-styles)) |
+| 3 | Dashboard | title, language (en/fr), style, layout, logo, title glow |
+| 4 | Editing | auto-save, recent keys in the status bar, arrow keys |
+| 5 | Editor | numbers, wrap, scrolling, tabs, clipboard, mouse, search, splits, undo, spell check, inlay hints, delays, yank flash… |
+| 6 | Diagnostics & status bar | how errors are shown, file name in the status bar |
+| 7 | Languages | which language servers run |
+| 8 | Plugins | turn each plugin on or off (restart needed) |
+| 9 | Advanced | updates, opening the settings file |
+
+- **Changes apply at once.** Plugin switches and a few styles need a restart, and the panel says so.
+- **One file holds everything.** It is [`lua/mivn/user_config.lua`](lua/mivn/user_config.lua), commented section by section, and the panel writes into it without touching your comments. Plugin options (Telescope layout, LSP servers, formatters…) are set only in this file: open it with `e` in the panel or `:MivnSettingsFile`.
+- **Mistakes are harmless.** A wrong value falls back to its default. If the file has a syntax error, MIVN keeps the last valid settings and tells you.
+- **Arrow keys are off on purpose.** To turn them back on, MIVN asks you to type an exact confession.
+
+## Look and styles
+
+Every window shares one design: quiet frames, colored title pills, one selection color, filled input bars. All colors come from the 11-color palette (settings → Appearance), so changing one color restyles the whole editor.
+
+| Role | Default | Used for |
+|---|---|---|
+| Primary | `#CBA6F7` | titles, accents, current line number |
+| Secondary | `#A6F7B2` | cursor, keys, matches, active items |
+| Text / Muted | `#CDD6F4` / `#6C7086` | text / hints and secondary labels |
+| Background / Surface | `#1E1E2E` / `#313244` | used when transparency is off |
+| Error · Warning · Success · Info · Visual | `#F38BA8` · `#F9E2AF` · `#A6E3A1` · `#89B4FA` · `#FAB387` | diagnostics, states, Visual mode |
+
+Each part has several looks (settings → **Styles**). The first value is the default; *restart* means the change applies after restarting Neovim.
+
+| Part | Choices |
+|---|---|
+| Window borders | `rounded` · `single` · `double` · `bold` · `solid` |
+| Window titles | `pill` · `text` |
+| Status bar | `pills` · `powerline` · `blocks` · `minimal` |
+| Tab bar | `pills` · `powerline` · `blocks` · `minimal` |
+| Start screen | `classic` · `modern` · `minimal` · `card` |
+| Search (Telescope) | `modern` · `dropdown` · `ivy` · `vertical` |
+| Completion menu | `chips` · `icons` · `plain` |
+| Inline errors | `tinted` · `plain` · `icons` |
+| Terminal | `float` · `horizontal` · `vertical` · `tab` |
+| File explorer | `float` · `sidebar` · `fullscreen` |
+| Shortcut popup | `modern` · `classic` · `helix` (restart) |
+| Command line | `bottom` · `center` · `top` · `classic` (restart) |
+| Indent guides | `line` · `thin` · `dashed` · `dotted` (restart) |
+
+## Keys
+
+Leader: **Space**. Shortcuts of a disabled plugin disappear with it.
+
+| Group | Keys |
+|---|---|
+| **Find** | `Space Space` / `ff` files · `fr` recent · `fg` text · `fb` buffers · `fh` help |
+| **Git** | `gf` tracked files · `gs` status · `gc` commits |
+| **Open** | `os` settings · `of` explorer · `ot` terminal · `od` start screen · `oc` `init.lua` |
+| **Language** | `lg` definition · `lR` references · `li` implementation · `lt` type · `lh` docs · `lr` rename · `la` quick fix · `lf` format · `ld` list errors · `ln` / `lp` next / previous error |
+| **Buffers** | `bb` choose · `bd` close · `bn` / `bp` next / previous |
+| **Windows** | `wv` / `ws` split · `wq` close · `wh` `wj` `wk` `wl` focus · `wH` `wJ` `wK` `wL` move · `w+` `w-` `w>` `w<` resize · `w=` equalize · `ww` save |
+| **Tabs** | `to` new · `tc` close · `tn` / `tp` next / previous · `tf` / `tl` first / last · `t>` / `t<` move |
+| **Sessions** | `ss` save · `sr` restore · `sf` find |
+| **Debug (Python)** | `dp` debug a file · `db` breakpoint · `dB` conditional breakpoint · `du` panels · `de` inspect |
+| **Other** | `u` undo history · `qq` quit |
+
+Without the leader:
+
+| Keys | Where | Action |
+|---|---|---|
+| `Ctrl-D` / `Ctrl-U` / `Ctrl-F` / `Ctrl-B` | everywhere | scroll, animated (Editor → Animated scrolling) |
+| `Tab` / `Shift-Tab` | Insert mode | next / previous completion item or snippet field |
+| `Ctrl-Space` | Insert mode | open the completion menu |
+| `Ctrl-Space` | terminal | leave typing to scroll the output; `i` to type again |
+| `K` / `Ctrl-K` | Assembly | instruction docs / operand help |
+
+## Features
+
+**Search (Telescope).** The search bar is on top, results below, preview on the right. Hidden files are included (`.git` is skipped).
+
+| Key | Action |
+|---|---|
+| `Ctrl-J` / `Ctrl-K` | move |
+| `Tab` | select several items |
+| `Ctrl-Q` | send to the quickfix list |
+| `Ctrl-V` / `Ctrl-S` / `Ctrl-T` | open in a vertical split / split / tab |
+| `Ctrl-D` / `Ctrl-U` | scroll the preview |
+| `Esc` | close |
+
+**File explorer (Oil).** A folder is a text buffer: rename by editing a line, delete with `dd`, create by typing a name, then save (`:w`) to apply.
+
+| Key | Action |
+|---|---|
+| `Enter` | open |
+| `-` | parent folder |
+| `g.` | show or hide hidden files |
+| `gd` | sizes, dates and permissions |
+| `Ctrl-P` | preview |
+| `q` | close |
+
+Deleted files go to the trash.
+
+**Editing.**
+
+- **Auto-save**: changes are saved a moment after you stop editing outside Insert mode.
+- **Files changed outside Neovim** are reloaded. If you have unsaved edits, Neovim asks before reloading.
+- **Undo history** can be kept across sessions (Editor → Persistent undo). `Space` `u` browses it as a tree: `j`/`k` preview each state, `Enter` applies it.
+- **Snippets**: type a trigger, then `Tab`. Examples: `main`, `class`, `pytest`, `dataclass`, `html5`, `flex`, `syscall`. There are over 150 across 12 languages, defined in `lua/snippets/`.
+
+**Languages.** Servers start on their own for Python (Pyright), C/C++ (clangd), Lua, Bash and Assembly (`asm-lsp`, when installed). Turn them on or off under settings → Languages.
+
+- **Python**: formatted with Ruff on save (switch `conform`), checked with Flake8 (switch `lint`).
+- **Assembly**: labels and directives stay at column 0. Set the target (for example ARM64) in a project `.asm-lsp.toml`:
+
+  ```toml
+  [default_config]
+  assembler = "gas"
+  instruction_set = "arm64"
+  ```
+
+**Python debugger.** `Space` `d` `p` picks a file and starts debugging it. While stopped, single keys drive the session (a legend shows them):
+
+| Key | Action |
+|---|---|
+| `c` | continue |
+| `n` | next line |
+| `i` | step into |
+| `o` | step out |
+| `x` | stop |
+| `b` | breakpoint |
+| `e` | inspect |
+| `u` | panels |
+
+**Terminal.** `Space` `o` `t` opens it in the chosen layout. Its colors follow the palette.
+
+**Sessions.** Open files are saved per folder when you quit. Restore them with `Space` `s` `r`.
+
+**Start screen.**
+
+- **Content**: four styles, the date, plugin load stats and a random tip from [`lua/mivn/tips.lua`](lua/mivn/tips.lua).
+- **Contributors**: press `l` for the leaderboard (data in [`lua/mivn/contributors.lua`](lua/mivn/contributors.lua)).
+
+## Plugins
+
+Each plugin can be turned off in settings → Plugins (or `plugins` in `user_config.lua`). Most load only when first needed.
+
+| Switch | Plugin | Role |
+|---|---|---|
+| `catppuccin` | catppuccin/nvim | color scheme, tuned to the MIVN palette |
+| `dashboard` | dashboard-nvim | start screen |
+| `which_key` | which-key.nvim | shortcut popup |
+| `noice` | noice.nvim | floating command line |
+| `telescope` | telescope.nvim | search |
+| `oil` | oil.nvim | file explorer (replaces netrw) |
+| `toggleterm` | toggleterm.nvim | terminal |
+| `undotree` | undotree | undo history |
+| `auto_session` | auto-session | sessions per folder |
+| `treesitter` | nvim-treesitter | syntax highlighting, indentation |
+| `lsp` | nvim-lspconfig, mason.nvim | language servers |
+| `completion` | nvim-cmp | completion menu |
+| `luasnip`, `friendly_snippets` | LuaSnip, friendly-snippets | snippets |
+| `autopairs` | nvim-autopairs | closes brackets and quotes |
+| `conform` | conform.nvim | formatting on save |
+| `lint` | nvim-lint | linting |
+| `hlchunk` | hlchunk.nvim | indent guides, current block |
+| `render_markdown` | render-markdown.nvim | Markdown rendering |
+| `python_debug` | nvim-dap, nvim-dap-ui | Python debugger |
+
+## Commands
+
+| Command | Action |
+|---|---|
+| `:MivnSettings` | settings panel |
+| `:MivnSettingsFile` | open `user_config.lua` |
+| `:MivnSettingsReload` | reload the settings file |
+| `:MivnUpdate` | look for a new MIVN version now |
+| `:MivnContributors` | contributors leaderboard |
+| `:Lazy` / `:Mason` | plugins / installed tools |
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| Squares or `?` instead of icons | Set a Nerd Font in your terminal. |
+| `Space` `f` `g` finds nothing | Install ripgrep (`rg`). |
+| No completion or errors in a file | Is the language on (settings → Languages)? Run `:Mason` to check that its server is installed, and `:checkhealth vim.lsp`. |
+| C/C++ on Linux ARM | Mason has no clangd for this platform: install it with your package manager (e.g. `sudo dnf install clang-tools-extra`). |
+| Arrow keys do nothing | That is on purpose: settings → Editing → arrow keys. |
+| Settings ignored | Fix the error MIVN reported in `user_config.lua`; until then the last valid settings are used. |
+| Update says "not installed with git" | Run the install script again (with git installed). |
+| A plugin misbehaves | Turn it off in settings → Plugins, restart, and open an issue. |
+
+## For contributors
+
+```
+init.lua                 entry point: leader key, lazy.nvim, require("mivn").setup()
+lua/mivn/                MIVN itself: settings, theme, keymaps, UI, updates
+  user_config.lua        ← the user's settings
+lua/plugins/             one file per plugin
+lua/snippets/            one file per language
+after/ftplugin/          per-language buffer options
+```
+
+[`lua/mivn/README.md`](lua/mivn/README.md) maps every module and says where to make each kind of change. Run `.claude/check.sh` after a change: it runs a static check and a startup check.

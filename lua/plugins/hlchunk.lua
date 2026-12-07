@@ -1,10 +1,12 @@
+-- Indent guides and a highlighted frame around the current block.
+-- Guide character: styles.indent. Options: plugin_options.hlchunk.
 return {
 	"shellRaining/hlchunk.nvim",
 	enabled = require("mivn.settings").plugin_enabled("hlchunk"),
 	event = "BufReadPre",
 	config = function()
 		local options = require("mivn.settings").plugin_options("hlchunk")
-		local colors = require("mivn.settings").get().theme.colors
+		local colors = require("mivn.settings").current().theme.colors
 		local setup = {
 			chunk = {
 				enable = options.chunk ~= false,
@@ -20,17 +22,18 @@ return {
 					right_arrow = "─",
 				},
 				textobject = "",
-				max_file_size = options.max_file_size or 1024 * 1024,
+				max_file_size = options.max_file_size or (1024 * 1024),
 				error_sign = false,
 			},
 			indent = {
 				enable = options.indent ~= false,
 				style = {
-					{ fg = options.indent_colors and options.indent_colors[1] or "#313244" },
-					{ fg = options.indent_colors and options.indent_colors[2] or "#3b3a52" },
-					{ fg = options.indent_colors and options.indent_colors[3] or "#45455a" },
+					{ fg = options.indent_colors and options.indent_colors[1] or colors.surface },
+					{ fg = options.indent_colors and options.indent_colors[2] or colors.surface },
+					{ fg = options.indent_colors and options.indent_colors[3] or colors.surface },
 				},
-				chars = { "│" },
+				-- styles.indent
+				chars = { ({ line = "│", thin = "▏", dashed = "┆", dotted = "┊" })[require("mivn.ui.style").get("indent")] or "│" },
 			},
 			line_num = {
 				enable = options.line_num ~= false,
