@@ -24,9 +24,10 @@
 | A **[Nerd Font](https://www.nerdfonts.com/)** in your terminal | icons, rounded status bar |
 | **[ripgrep](https://github.com/BurntSushi/ripgrep)** (`rg`) | text search in files |
 | *Optional:* Ruff, Flake8 | Python formatting and warnings |
+| *Optional:* **Node.js** (`npm`) | JavaScript, TypeScript, HTML and CSS servers and Prettier (Mason installs them with npm) |
 | *Optional:* `asm-lsp` (`brew install asm-lsp` or `cargo install asm-lsp`) | Assembly completion and docs |
 
-Language servers (Pyright, clangd, Lua, Bash) are installed for you by Mason on first use.
+Language servers (Pyright, clangd, Lua, Bash, TypeScript/JavaScript, HTML, CSS, Emmet) and Prettier are installed for you by Mason on first use.
 
 ### macOS / Linux
 
@@ -220,9 +221,10 @@ Deleted files go to the trash.
 - **Undo history** can be kept across sessions (Editor → Persistent undo). `Space` `u` browses it as a tree: `j`/`k` preview each state, `Enter` applies it.
 - **Snippets**: type a trigger, then `Tab`. Examples: `main`, `class`, `pytest`, `dataclass`, `html5`, `flex`, `syscall`. There are over 150 across 12 languages, defined in `lua/snippets/`.
 
-**Languages.** Servers start on their own for Python (Pyright), C/C++ (clangd), Lua, Bash and Assembly (`asm-lsp`, when installed). Turn them on or off under settings → Languages.
+**Languages.** Servers start on their own for Python (Pyright), C/C++ (clangd), Lua, Bash, JavaScript/TypeScript (`ts_ls`, also JSX/TSX), HTML (`html` + Emmet), CSS (`cssls` + Emmet) and Assembly (`asm-lsp`, when installed). Turn them on or off under settings → Languages.
 
 - **Python**: formatted with Ruff on save (switch `conform`), checked with Flake8 (switch `lint`).
+- **JavaScript, TypeScript, HTML, CSS/SCSS**: formatted with Prettier on save (switch `conform`; a project's own Prettier and `.prettierrc` are used when present), indented with 2 spaces. Emmet expands abbreviations such as `ul>li*3` from the completion menu. Change formatters per filetype in `plugin_options.conform.formatters_by_ft` (`{}` turns one off).
 - **Assembly**: labels and directives stay at column 0. Set the target (for example ARM64) in a project `.asm-lsp.toml`:
 
   ```toml

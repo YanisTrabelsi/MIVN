@@ -12,8 +12,8 @@ return {
 		local options = settings.plugin_options("treesitter")
 		local ts = require("nvim-treesitter")
 		local parsers = vim.deepcopy(options.parsers or {
-			"lua", "vim", "vimdoc", "bash", "python", "javascript", "typescript",
-			"html", "css", "json", "markdown", "asm",
+			"lua", "vim", "vimdoc", "bash", "python", "javascript", "typescript", "tsx",
+			"html", "css", "scss", "json", "markdown", "asm",
 		})
 		if settings.plugin_enabled("noice") and not vim.tbl_contains(parsers, "regex") then
 			parsers[#parsers + 1] = "regex" -- search highlighting in Noice's command line

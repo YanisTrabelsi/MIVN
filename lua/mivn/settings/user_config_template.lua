@@ -154,6 +154,10 @@ return {
 		python   = true,       -- pyright
 		bash     = true,       -- bashls
 		lua      = true,       -- lua_ls
+		javascript = true,     -- ts_ls       ┐ one server for both,
+		typescript = true,     -- ts_ls       ┘ Prettier formats on save
+		html     = true,       -- html + emmet (abbreviations), Prettier
+		css      = true,       -- cssls + emmet, Prettier
 	},
 
 	language_servers = {
@@ -195,7 +199,7 @@ return {
 		luasnip         = true,  -- snippets  (type a trigger + <Tab>)
 		friendly_snippets = true, -- extra community snippets
 		autopairs       = true, -- auto-close ( [ { " '
-		conform         = true, -- format Python with Ruff on save
+		conform         = true, -- format on save: Python (Ruff), JS/TS/HTML/CSS (Prettier)
 		lint            = true,  -- Python warnings with Flake8
 		python_debug    = true,  -- Python debugger  (<Space>dd)
 	},
@@ -265,7 +269,7 @@ return {
 
 		treesitter = {
 			-- Languages to highlight. Add a name to install its parser.
-			parsers = { "lua", "vim", "vimdoc", "bash", "python", "javascript", "typescript", "html", "css", "json", "markdown", "asm" },
+			parsers = { "lua", "vim", "vimdoc", "bash", "python", "javascript", "typescript", "tsx", "html", "css", "scss", "json", "markdown", "asm" },
 			indent = true,
 			setup = {},
 		},
@@ -287,7 +291,7 @@ return {
 			format_on_save = true,
 			timeout_ms = 500,
 			lsp_format = "fallback",              -- "never" · "fallback" · "prefer" · "first" · "last"
-			formatters_by_ft = { python = { "ruff_format" } },
+			formatters_by_ft = { python = { "ruff_format" } }, -- added to MIVN's (Prettier for JS/TS/HTML/CSS); {} turns one off
 			setup = {},
 		},
 

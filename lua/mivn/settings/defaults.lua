@@ -44,7 +44,10 @@ return {
 		severity_sort = false, min_severity = "hint",
 	},
 	statusline = { file_name = "name", show_position = true },
-	languages = { assembly = true, c = true, cpp = true, python = true, bash = true, lua = true },
+	languages = {
+		assembly = true, c = true, cpp = true, python = true, bash = true, lua = true,
+		javascript = true, typescript = true, html = true, css = true,
+	},
 	-- uninstall_disabled: a server whose languages are all off is removed from
 	-- Mason (and reinstalled when one is turned back on).
 	language_servers = { uninstall_disabled = false },

@@ -12,7 +12,25 @@ M.servers = {
 	{ name = "pyright", languages = { "python" }, package = "pyright" },
 	{ name = "bashls", languages = { "bash" }, package = "bash-language-server" },
 	{ name = "lua_ls", languages = { "lua" }, package = "lua-language-server" },
+	{ name = "ts_ls", languages = { "javascript", "typescript" }, package = "typescript-language-server" },
+	{ name = "html", languages = { "html" }, package = "html-lsp" },
+	{ name = "cssls", languages = { "css" }, package = "css-lsp" },
+	{ name = "emmet_language_server", languages = { "html", "css" }, package = "emmet-language-server" },
 }
+
+-- Tools (not servers) Mason installs for a language: formatters used by conform.
+M.tools = {
+	{ package = "prettier", languages = { "javascript", "typescript", "html", "css" } },
+}
+
+local function language_on(languages, config)
+	for _, language in ipairs(languages) do
+		if config.languages[language] then
+			return true
+		end
+	end
+	return false
+end
 
 local known = {}
 for _, server in ipairs(M.servers) do
@@ -54,12 +72,7 @@ local function wanted_by_languages(name, config, user)
 	if type(options) == "table" and options.enabled ~= nil then
 		return options.enabled == true
 	end
-	for _, language in ipairs(known[name] and known[name].languages or {}) do
-		if config.languages[language] then
-			return true
-		end
-	end
-	return false
+	return language_on(known[name] and known[name].languages or {}, config)
 end
 
 local function wanted(name, config, user)
@@ -88,6 +101,13 @@ local function packages_to_install(config, registry)
 		local listed = type(ensure) == "table" and vim.tbl_contains(ensure, server.name)
 		if server.package and (listed or (ensure ~= false and type(ensure) ~= "table" and M.should_install(server.name, config))) then
 			packages[server.package] = true
+		end
+	end
+	if ensure ~= false and type(ensure) ~= "table" and config.plugins.conform then
+		for _, tool in ipairs(M.tools) do
+			if not config.language_servers.uninstall_disabled or language_on(tool.languages, config) then
+				packages[tool.package] = true
+			end
 		end
 	end
 	local extra = {}

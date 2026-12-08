@@ -48,7 +48,7 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 
 `user_config.lua` → `settings` (merge over defaults, validate) → read by modules and plugin specs. On save (or a change in the panel) the live parts re-apply and the `User MivnSettingsReloaded` event fires; modules that depend on settings listen to it. Plugin switches and `plugin_options` need a restart, and MIVN says so. A syntax error keeps the last valid settings.
 
-LSP: a server runs if any of its `languages` is `true`, unless `plugin_options.lsp.servers.<name>.enabled` says otherwise. Extra servers run with `enabled = true` (add `ensure_installed = true` to install them with Mason; the Mason package is found from the server name). Mason itself loads only when needed: `plugins/lsp.lua` puts its `bin/` folder on `PATH` so installed servers start without it.
+LSP: a server runs if any of its `languages` is `true`, unless `plugin_options.lsp.servers.<name>.enabled` says otherwise. Extra servers run with `enabled = true` (add `ensure_installed = true` to install them with Mason; the Mason package is found from the server name). `M.tools` lists formatters Mason installs for a language (Prettier), when `conform` is on. Mason itself loads only when needed: `plugins/lsp.lua` puts its `bin/` folder on `PATH` so installed servers start without it.
 
 ## Adding a plugin
 
