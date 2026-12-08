@@ -41,7 +41,7 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 | `asm_indent.lua` | Assembly `indentexpr`. |
 | `debugger.lua` | Python debugger controller on nvim-dap: session tab, listeners, keys, actions, inspector, stdin window (views in `ui/debugger.lua`). `../python/debug/sitecustomize.py`, put on the program's `PYTHONPATH`, announces each stdin read with an OSC sequence caught by `TermRequest`. |
 | `autocmds/` | `autosave`, `cursor` (themed cursor), `editing` (yank flash, restore position, trim spaces), `external_changes` (reload files changed on disk). |
-| `ui/` | Everything MIVN draws itself: `style`, `float`, `statusline`, `statuscolumn`, `tabline`, `smooth_scroll`, `dashboard`, `leaderboard`, `settings_panel`, `arrow_shame`, `debugger` (debug panel, key bar, help). |
+| `ui/` | Everything MIVN draws itself: `style`, `float`, `statusline`, `statuscolumn`, `tabline`, `smooth_scroll`, `dashboard` (`init`: startup hook and `:Dashboard`; `hud`: panels, graphs, animations, loaded when shown), `leaderboard`, `settings_panel`, `arrow_shame`, `debugger` (debug panel, key bar, help). |
 | `../plugins/*.lua` | One lazy.nvim spec per plugin, gated by its `plugins` switch and lazy-loaded where possible. |
 
 ## How settings flow

@@ -121,11 +121,6 @@ local function apply(previous, quiet)
 	else
 		pcall(theme.apply)
 	end
-	if config.plugins.dashboard and package.loaded.dashboard then
-		local dashboard = require("mivn.ui.dashboard")
-		pcall(dashboard.setup)
-		pcall(dashboard.refresh_open_dashboards)
-	end
 	if vim.g.mivn_lsp_ready then
 		require("mivn.lsp").apply(config)
 		require("mivn.lsp").sync_installs(config)

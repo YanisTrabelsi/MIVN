@@ -21,11 +21,11 @@ return {
 	},
 	dashboard = {
 		language = "en",
-		style = "classic",
+		style = "hud",
 		layout = "centered",
 		show_logo = true,
 		title = "MIVN your editor",
-		animation = { enabled = true, effect = "glow", period_ms = 9000, width = 3 },
+		animation = { enabled = true, effect = "wave", fps = 12, period_ms = 9000, width = 3 },
 	},
 	autosave = { enabled = true, delay_ms = 200 },
 	key_history = { enabled = true, size = 16 },

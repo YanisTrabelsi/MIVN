@@ -117,7 +117,7 @@ The panel has nine sections:
 |---|---|---|
 | 1 | Appearance | Catppuccin flavour, transparency, cursor line, the 11 palette colors |
 | 2 | Styles | the look of each part (see [Look and styles](#look-and-styles)) |
-| 3 | Dashboard | title, language (en/fr), style, layout, logo, title glow |
+| 3 | Dashboard | title, language (en/fr), style, layout, logo, animations (effect, frame rate, title glow) |
 | 4 | Editing | auto-save, recent keys in the status bar, arrow keys |
 | 5 | Editor | numbers, wrap, scrolling, tabs, clipboard, mouse, search, splits, undo, spell check, inlay hints, delays, yank flash… |
 | 6 | Diagnostics & status bar | how errors are shown, file name in the status bar |
@@ -150,7 +150,7 @@ Each part has several looks (settings → **Styles**). The first value is the de
 | Window titles | `pill` · `text` |
 | Status bar | `pills` · `powerline` · `blocks` · `minimal` |
 | Tab bar | `pills` · `powerline` · `blocks` · `minimal` |
-| Start screen | `classic` · `modern` · `minimal` · `card` |
+| Start screen | `hud` (live cpu, memory, system and git panels, like btop) · `minimal` (menu and recent files) |
 | Search (Telescope) | `modern` · `dropdown` · `ivy` · `vertical` |
 | Completion menu | `chips` · `icons` · `plain` |
 | Inline errors | `tinted` · `plain` · `icons` |
@@ -261,7 +261,9 @@ In the panel: `Enter` / `l` / `h` open and fold, `s` edits a value, `y` copies i
 
 **Start screen.**
 
-- **Content**: four styles, the date, plugin load stats and a random tip from [`lua/mivn/tips.lua`](lua/mivn/tips.lua).
+- **Content** (style `hud`): live panels in the spirit of btop: cpu (usage graph, per-core bars, load), memory (meter, graph, Neovim's own use), system (OS, uptime, session time, plugins, startup time), project (folder, git branch, changes, last commit), menu and recent files; the clock and a random tip from [`lua/mivn/tips.lua`](lua/mivn/tips.lua). Style `minimal` keeps the menu and recent files. Panels that do not fit the window are dropped.
+- **Animations**: logo color wave, title glow, a light sweeping the separator, gliding meters and a boot scan when it opens (settings → Dashboard). They slow down when Neovim loses focus and stop when the start screen is hidden.
+- **Keys**: `j` / `k` (or `Tab`) to move, `Enter` or double-click to open, `f` `r` `g` `c` `s` `l` `q` for the menu, `1`–`7` for recent files.
 - **Contributors**: press `l` for the leaderboard (data in [`lua/mivn/contributors.lua`](lua/mivn/contributors.lua)).
 
 ## Plugins
@@ -271,7 +273,7 @@ Each plugin can be turned off in settings → Plugins (or `plugins` in `user_con
 | Switch | Plugin | Role |
 |---|---|---|
 | `catppuccin` | catppuccin/nvim | color scheme, tuned to the MIVN palette |
-| `dashboard` | dashboard-nvim | start screen |
+| `dashboard` | built in (`mivn/ui/dashboard/`) | start screen: animated HUD with live system stats, git, menu and recent files |
 | `which_key` | which-key.nvim | shortcut popup |
 | `noice` | noice.nvim | floating command line |
 | `telescope` | telescope.nvim | search |

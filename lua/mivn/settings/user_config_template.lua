@@ -61,15 +61,16 @@ return {
 	dashboard = {
 		title = "MIVN your editor",
 		language = "en",       -- "en" · "fr"   (dashboard and leaderboard)
-		style = "classic",     -- "classic" · "modern" · "minimal" · "card"
+		style = "hud",         -- "hud" (btop-like panels) · "minimal" (menu and recent files)
 		layout = "centered",   -- "centered" · "top" · "compact"
 		show_logo = true,
 
-		-- Soft light that slides across the title.
+		-- Logo color wave, title glow, light sweep, gliding meters.
 		animation = {
 			enabled = true,
-			effect = "glow",     -- "glow" · "off"
-			period_ms = 9000,    -- duration of one pass  (4000 – 30000)
+			effect = "wave",     -- "wave" (all effects) · "glow" (no logo wave) · "off"
+			fps = 12,            -- frames per second while animating  (4 – 30)
+			period_ms = 9000,    -- title glow: one pass  (4000 – 30000)
 			width = 3,           -- lit letters on each side  (1 – 8)
 		},
 	},
@@ -205,12 +206,6 @@ return {
 
 	-- Borders, layouts and positions are chosen in `styles` (section 1).
 	plugin_options = {
-
-		dashboard = {
-			setup = {
-				hide = { statusline = false }, -- keep the status line visible
-			},
-		},
 
 		catppuccin = {
 			term_colors = true,

@@ -278,23 +278,51 @@ function M.apply()
 	end
 
 	-- ─── Dashboard ─────────────────────────────────────────────────────────
-	set("DashboardHeader", { fg = primary, bold = true })
 	set("DashboardTitle", { fg = primary, bold = true })
 	set("DashboardTitleGlowWide", { fg = mix(primary, palette.background, 0.55), bold = true })
 	set("DashboardTitleGlowSoft", { fg = mix(primary, "#FFFFFF", 0.08), bold = true })
 	set("DashboardTitleGlowCore", { fg = mix(primary, "#FFFFFF", 0.22), bold = true })
 	set("DashboardFooter", { fg = palette.muted, italic = true })
-	for line = 1, 6 do -- logo gradient, primary → secondary (modern style)
+	for line = 1, 6 do -- static logo gradient, primary → secondary
 		set("DashboardLogo" .. line, { fg = mix(primary, secondary, (line - 1) / 5), bold = true })
 	end
-	set("DashboardDesc", { fg = palette.text })
-	set("DashboardDescActive", { fg = primary, bold = true })
-	set("DashboardDescMuted", { fg = t.subtle })
-	set("DashboardMarker", { fg = secondary, bold = true })
+	for step = 1, 12 do -- logo wave: primary → secondary → primary
+		local amount = (1 - math.cos(2 * math.pi * (step - 1) / 12)) / 2
+		set("DashboardWave" .. step, { fg = mix(primary, secondary, amount), bold = true })
+	end
+	for step = 1, 8 do -- meters and graphs: calm → hot, and cool tones for memory
+		local hot = step <= 4 and mix(palette.success, palette.warning, (step - 1) / 3)
+			or mix(palette.warning, palette.error, (step - 4) / 4)
+		set("DashboardHeat" .. step, { fg = hot })
+		set("DashboardCool" .. step, { fg = mix(palette.info, primary, (step - 1) / 7) })
+	end
+	for step = 1, 4 do -- light sweeping across the separator
+		set("DashboardComet" .. step, { fg = step == 4 and mix(primary, "#FFFFFF", 0.4) or mix(frame, primary, step / 3), bold = step >= 3 })
+	end
+	set("DashboardText", { fg = palette.text })
+	set("DashboardValue", { fg = palette.text, bold = true })
+	set("DashboardLabel", { fg = palette.muted })
+	set("DashboardMuted", { fg = t.subtle })
+	set("DashboardDim", { fg = t.rule })
+	set("DashboardAccent", { fg = secondary })
+	set("DashboardClock", { fg = primary, bold = true })
+	set("DashboardPulse", { fg = palette.success })
+	set("DashboardPulseDim", { fg = t.tint(palette.success, 0.65) })
 	set("DashboardDate", { fg = palette.muted, italic = true })
 	set("DashboardKey", { fg = secondary, bold = true })
 	set("DashboardKeyPill", { fg = secondary, bg = t.tint(secondary), bold = true })
 	set("DashboardFrame", { fg = frame })
+	set("DashboardFrameActive", { fg = mix(primary, palette.background, 0.35) })
+	set("DashboardBoxTitle", { fg = primary, bold = true })
+	set("DashboardBoxIcon", { fg = secondary })
+	set("DashboardBoxLabel", { fg = palette.muted, bold = true })
+	set("DashboardSelected", { fg = primary, bg = selection, bold = true })
+	set("DashboardSelectedBar", { fg = primary, bg = selection })
+	set("DashboardSelectedPill", t.chip(primary))
+	set("DashboardGitBranch", { fg = secondary, bold = true })
+	set("DashboardGitAdded", { fg = palette.success })
+	set("DashboardGitChanged", { fg = palette.warning })
+	set("DashboardGitUntracked", { fg = palette.info })
 	set("DashboardIcon", { fg = primary })
 	for name, color in pairs({ Blue = palette.info, Purple = primary, Green = palette.success,
 		Orange = palette.visual, Yellow = palette.warning, Red = palette.error }) do

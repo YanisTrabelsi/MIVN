@@ -12,9 +12,9 @@ local choices = {
 	["theme.flavour"] = { "mocha", "macchiato", "frappe", "latte" },
 	["theme.cursorline_style"] = { "tint", "underline" },
 	["dashboard.language"] = { "en", "fr" },
-	["dashboard.style"] = { "classic", "modern", "minimal", "card" },
+	["dashboard.style"] = { "hud", "minimal" },
 	["dashboard.layout"] = { "centered", "top", "compact" },
-	["dashboard.animation.effect"] = { "glow", "off" },
+	["dashboard.animation.effect"] = { "wave", "glow", "off" },
 	["editor.spell_language"] = { "en", "fr", "en,fr" },
 	["diagnostics.min_severity"] = { "hint", "info", "warn", "error" },
 	["statusline.file_name"] = { "name", "relative", "full" },
@@ -26,6 +26,7 @@ end
 local ranges = {
 	["dashboard.animation.period_ms"] = { 4000, 30000 },
 	["dashboard.animation.width"] = { 1, 8 },
+	["dashboard.animation.fps"] = { 4, 30 },
 	["autosave.delay_ms"] = { 50, 2000 },
 	["key_history.size"] = { 1, 100 },
 	["editor.scrolloff"] = { 0, 30 },
@@ -40,7 +41,6 @@ local ranges = {
 -- plugin_options entries that must be tables when present (they are passed to
 -- vim.tbl_deep_extend or iterated).
 local plugin_tables = {
-	dashboard = { "setup" },
 	catppuccin = { "integrations", "styles", "color_overrides", "highlight_overrides" },
 	render_markdown = {},
 	which_key = { "setup", "padding", "layout_width" },
