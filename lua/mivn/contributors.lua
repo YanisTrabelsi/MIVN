@@ -17,6 +17,12 @@ return {
 		contribution = { en = "Tries her best to use HJKL.", fr = "Fait de son mieux pour utiliser HJKL." },
 	},
 	{
+		name = "Dan",
+		icon = "✈",
+		tag = { en = "Export manager", fr = "Responsable export" },
+		contribution = { en = "MIVN is exporting to the US.", fr = "MIVN s'exporte aux États-Unis." },
+	},
+	{
 		name = "Noé",
 		icon = "★",
 		tag = { en = "Stargazer", fr = "Astronome" },
