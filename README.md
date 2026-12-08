@@ -75,7 +75,7 @@ Run `:MivnUpdate` to check right away. To turn the check off or change its inter
 
 Your work is safe during an update:
 
-- **Backup**: your `user_config.lua` is first copied to `~/.local/state/nvim/mivn/backups/`.
+- **Your settings are never touched**: `user_config.lua` is yours and is not part of the repository, so an update cannot change it (it is still copied to `~/.local/state/nvim/mivn/backups/` first).
 - **Your edits are kept**: if you changed a file that the update also changes, your version stays.
 - **Your own commits**: if your copy has commits of its own, MIVN does not touch it and asks you to run `git pull` yourself.
 
@@ -126,7 +126,7 @@ The panel has nine sections:
 | 9 | Advanced | updates, opening the settings file |
 
 - **Changes apply at once.** Plugin switches and a few styles need a restart, and the panel says so.
-- **One file holds everything.** It is [`lua/mivn/user_config.lua`](lua/mivn/user_config.lua), commented section by section, and the panel writes into it without touching your comments. Plugin options (Telescope layout, LSP servers, formatters…) are set only in this file: open it with `e` in the panel or `:MivnSettingsFile`.
+- **One file holds everything.** It is `lua/mivn/user_config.lua`, created on the first start from [the template](lua/mivn/settings/user_config_template.lua), commented section by section, and the panel writes into it without touching your comments. Plugin options (Telescope layout, LSP servers, formatters…) are set only in this file: open it with `e` in the panel or `:MivnSettingsFile`.
 - **Mistakes are harmless.** A wrong value falls back to its default. If the file has a syntax error, MIVN keeps the last valid settings and tells you.
 - **Arrow keys are off on purpose.** To turn them back on, MIVN asks you to type an exact confession.
 
@@ -319,7 +319,7 @@ Each plugin can be turned off in settings → Plugins (or `plugins` in `user_con
 ```
 init.lua                 entry point: leader key, lazy.nvim, require("mivn").setup()
 lua/mivn/                MIVN itself: settings, theme, keymaps, UI, updates
-  user_config.lua        ← the user's settings
+  user_config.lua        ← the user's settings (not in git, created from settings/user_config_template.lua)
 lua/plugins/             one file per plugin
 lua/snippets/            one file per language
 after/ftplugin/          per-language buffer options

@@ -9,7 +9,7 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 | Change a setting, turn a plugin on/off | `user_config.lua` (or the settings panel, `<Space>os`) |
 | Change a default value or what values are allowed | `settings/defaults.lua`, `settings/schema.lua` |
 | Show a setting in the settings panel | `ui/settings_panel.lua`, `sections` table |
-| Add a style choice | `ui/style.lua` `choices`, read it with `style.get(name)`; default in `settings/defaults.lua`, comment in `user_config.lua` |
+| Add a style choice | `ui/style.lua` `choices`, read it with `style.get(name)`; default in `settings/defaults.lua`, comment in `settings/user_config_template.lua` |
 | Change a color or highlight group | `theme.lua`: palette roles from `theme.colors`, shared tokens (frame, bar, selection, pill) in `M.tokens` |
 | Open a MIVN-styled window | `ui/float.lua` (`open`, `hints`, `center`, `close`) |
 | Add or change a global keymap | `keymaps.lua` |
@@ -25,7 +25,7 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 | File | Purpose |
 |---|---|
 | `init.lua` | Boot order: options → theme (only without Catppuccin, which applies it itself) → autocmds → tabline → smooth scroll → keymaps → key history → commands → updates → plugins (lazy.nvim, with unused built-in plugins turned off). |
-| `user_config.lua` | The settings the user edits. |
+| `user_config.lua` | The settings the user edits. Not tracked by git (updates never change it); created on first start from `settings/user_config_template.lua`. |
 | `settings/init.lua` | Loads `user_config.lua` over the defaults, live-reloads it on save. `get()` returns a copy, `current()` the shared table (hot paths, read only), `set(path, value)` writes one value into the file and reloads. |
 | `settings/defaults.lua` | Default value of every setting. |
 | `settings/schema.lua` | Validation: allowed choices, number ranges, colors, types. Invalid values fall back to their default. |
@@ -52,6 +52,6 @@ LSP: a server runs if any of its `languages` is `true`, unless `plugin_options.l
 
 ## Adding a plugin
 
-1. Add a switch under `plugins` in `settings/defaults.lua` and `user_config.lua`; add its options under `plugin_options` in `user_config.lua` (and in `settings/schema.lua` if some must be tables).
+1. Add a switch under `plugins` in `settings/defaults.lua` and `settings/user_config_template.lua`; add its options under `plugin_options` in the template (and in `settings/schema.lua` if some must be tables).
 2. Create `../plugins/<name>.lua` with `enabled = require("mivn.settings").plugin_enabled("<name>")`, a lazy-loading trigger (`event`, `cmd`, `keys`, `ft`), and options from `settings.plugin_options("<name>")`.
 3. Colors: add highlight groups in `theme.lua` from the palette roles (no need to re-apply the theme from the plugin: plugins define their groups as defaults). Leader group: add it in `../plugins/whichkey.lua`.

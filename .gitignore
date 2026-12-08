@@ -11,3 +11,6 @@ Thumbs.db
 
 # Python bytecode (python/debug/)
 __pycache__/
+
+# The user's own settings (created from lua/mivn/settings/user_config_template.lua)
+lua/mivn/user_config.lua

@@ -15,6 +15,18 @@ local file = require("mivn.settings.file")
 
 local config_path = vim.fn.stdpath("config") .. "/lua/mivn/user_config.lua"
 
+-- user_config.lua belongs to the user: it is not tracked by git, so updates never
+-- touch it. The first start creates it from the neutral template.
+-- When an update moved a user's edits into the template (git sees the switch to the
+-- template as a rename), the copy carries them over, then git restores the template.
+if not vim.uv.fs_stat(config_path) then
+	local root = vim.fn.stdpath("config")
+	local template = "lua/mivn/settings/user_config_template.lua"
+	if pcall(vim.uv.fs_copyfile, root .. "/" .. template, config_path) and vim.uv.fs_stat(root .. "/.git") then
+		pcall(vim.system, { "git", "-C", root, "checkout", "--quiet", "--", template })
+	end
+end
+
 -- ─── Loading ────────────────────────────────────────────────────────────────
 
 -- Deep merge; lists replace instead of merging.

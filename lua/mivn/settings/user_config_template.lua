@@ -19,7 +19,7 @@ return {
 	-- ─── 1. Appearance ──────────────────────────────────────────────────────
 
 	theme = {
-		flavour = "macchiato",              -- "mocha" · "macchiato" · "frappe" · "latte"
+		flavour = "mocha",              -- "mocha" · "macchiato" · "frappe" · "latte"
 		transparent_background = true,  -- false = solid editor background
 		transparent_floats = true,      -- false = solid popup windows
 		cursorline_style = "tint",      -- "tint" (soft background) · "underline"
@@ -43,11 +43,11 @@ return {
 	-- Look of each part of MIVN. The dashboard style is set in its own section.
 	styles = {
 		borders     = "rounded",  -- every window: "rounded" · "single" · "double" · "bold" · "solid"
-		titles      = "text",     -- window titles: "pill" (colored chip) · "text"
+		titles      = "pill",     -- window titles: "pill" (colored chip) · "text"
 		statusline  = "pills",    -- "pills" · "powerline" · "blocks" · "minimal"
 		tabline     = "pills",    -- "pills" · "powerline" · "blocks" · "minimal"
 		completion  = "chips",    -- kind shown as: "chips" (fn, var…) · "icons" · "plain"
-		diagnostics = "plain",   -- inline errors: "tinted" · "plain" · "icons"
+		diagnostics = "tinted",   -- inline errors: "tinted" · "plain" · "icons"
 		telescope   = "modern",   -- "modern" · "dropdown" · "ivy" (bottom) · "vertical"
 		which_key   = "modern",   -- "modern" · "classic" · "helix"   (restart)
 		cmdline     = "bottom",   -- command line: "bottom" · "center" · "top" · "classic"   (restart)
@@ -59,7 +59,7 @@ return {
 	-- ─── 2. Dashboard ───────────────────────────────────────────────────────
 
 	dashboard = {
-		title = "MIVN Is Very Nice",
+		title = "MIVN your editor",
 		language = "en",       -- "en" · "fr"   (dashboard and leaderboard)
 		style = "classic",     -- "classic" · "modern" · "minimal" · "card"
 		layout = "centered",   -- "centered" · "top" · "compact"
@@ -69,8 +69,8 @@ return {
 		animation = {
 			enabled = true,
 			effect = "glow",     -- "glow" · "off"
-			period_ms = 8000,    -- duration of one pass  (4000 – 30000)
-			width = 4,           -- lit letters on each side  (1 – 8)
+			period_ms = 9000,    -- duration of one pass  (4000 – 30000)
+			width = 3,           -- lit letters on each side  (1 – 8)
 		},
 	},
 
@@ -85,7 +85,7 @@ return {
 	-- Recent keys shown on the right of the status line.
 	key_history = {
 		enabled = true,
-		size = 10,             -- keys remembered  (1 – 100)
+		size = 16,             -- keys remembered  (1 – 100)
 	},
 
 	navigation = {
@@ -96,31 +96,31 @@ return {
 		relative_numbers = true,   -- line numbers relative to the cursor
 		cursorline = true,         -- underline the cursor's line
 		wrap = true,               -- wrap long lines
-		scrolloff = 25,             -- lines kept visible above / below the cursor  (0 – 30)
+		scrolloff = 0,             -- lines kept visible above / below the cursor  (0 – 30)
 		tab_width = 4,             -- columns per indent level  (1 – 16)
 		expand_tabs = false,       -- true = indent with spaces
-		system_clipboard = true,  -- true = y / p use the macOS clipboard
-		mouse = false,
-		smart_case = true,        -- search ignores case unless you type a capital
+		system_clipboard = false,  -- true = y / p use the macOS clipboard
+		mouse = true,
+		smart_case = false,        -- search ignores case unless you type a capital
 		highlight_yank = true,     -- flash the text you copy
 		restore_cursor = true,     -- reopen files where you left them
-		trim_whitespace = true,   -- remove trailing spaces on save
+		trim_whitespace = false,   -- remove trailing spaces on save
 
 		-- Display
 		line_numbers = true,       -- show line numbers
 		number_accent_every = 5,   -- color every Nth line number  (0 = never, up to 20)
-		color_column = 80,          -- vertical guide at this column  (0 = off, e.g. 80)
+		color_column = 0,          -- vertical guide at this column  (0 = off, e.g. 80)
 		show_invisibles = false,   -- show tabs → and trailing spaces ·
-		smooth_scroll = true,     -- scroll wrapped lines smoothly
+		smooth_scroll = false,     -- scroll wrapped lines smoothly
 
 		-- Behavior
 		search_highlight = true,   -- keep search matches highlighted
-		split_right = true,       -- :vsplit opens on the right
-		split_below = true,       -- :split opens below
-		persistent_undo = true,   -- undo history survives closing the file
-		spell = true,             -- spell checking
+		split_right = false,       -- :vsplit opens on the right
+		split_below = false,       -- :split opens below
+		persistent_undo = false,   -- undo history survives closing the file
+		spell = false,             -- spell checking
 		spell_language = "en",     -- "en" · "fr" · "en,fr"
-		inlay_hints = true,       -- type hints inside the code (language servers)
+		inlay_hints = false,       -- type hints inside the code (language servers)
 		timeout_ms = 1000,         -- time to finish a key combo  (100 – 3000)
 		update_time_ms = 4000,     -- idle time before CursorHold events  (100 – 10000)
 		animated_scroll = true,    -- Ctrl-D / Ctrl-U / Ctrl-F / Ctrl-B glide instead of jumping
@@ -130,7 +130,7 @@ return {
 	diagnostics = {
 		virtual_text = true,       -- message at the end of the line
 		underline = true,
-		update_in_insert = true,  -- true = refresh while typing
+		update_in_insert = false,  -- true = refresh while typing
 		virtual_lines = false,     -- full message under the line (replaces the end-of-line one)
 		severity_sort = false,     -- errors drawn above warnings
 		min_severity = "hint",     -- hide below:  "hint" · "info" · "warn" · "error"
@@ -148,17 +148,17 @@ return {
 
 	languages = {
 		assembly = true,       -- asm-lsp (install it yourself: brew / cargo)
-		c        = false,       -- clangd  ┐ one server for both:
-		cpp      = false,       -- clangd  ┘ either one turns it on
+		c        = true,       -- clangd  ┐ one server for both:
+		cpp      = true,       -- clangd  ┘ either one turns it on
 		python   = true,       -- pyright
 		bash     = true,       -- bashls
-		lua      = false,       -- lua_ls
+		lua      = true,       -- lua_ls
 	},
 
 	language_servers = {
 		-- true: turning a language off also uninstalls its server (Mason) to free
 		-- disk space; turning it back on reinstalls it. false: servers stay installed.
-		uninstall_disabled = true,
+		uninstall_disabled = false,
 	},
 
 	-- New MIVN versions. Works when MIVN was installed with git (git clone, or the
@@ -193,8 +193,8 @@ return {
 		completion      = true,  -- completion menu
 		luasnip         = true,  -- snippets  (type a trigger + <Tab>)
 		friendly_snippets = true, -- extra community snippets
-		autopairs       = false, -- auto-close ( [ { " '
-		conform         = false, -- format Python with Ruff on save
+		autopairs       = true, -- auto-close ( [ { " '
+		conform         = true, -- format Python with Ruff on save
 		lint            = true,  -- Python warnings with Flake8
 		python_debug    = true,  -- Python debugger  (<Space>dd)
 	},
