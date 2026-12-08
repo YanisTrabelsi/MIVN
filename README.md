@@ -121,7 +121,7 @@ The panel has nine sections:
 | 4 | Editing | auto-save, recent keys in the status bar, arrow keys |
 | 5 | Editor | numbers, wrap, scrolling, tabs, clipboard, mouse, search, splits, undo, spell check, inlay hints, delays, yank flash… |
 | 6 | Diagnostics & status bar | how errors are shown, file name in the status bar |
-| 7 | Languages | which language servers run |
+| 7 | Languages | which language servers run; "Uninstall when off" also removes a disabled language's server from Mason (reinstalled when turned back on) |
 | 8 | Plugins | turn each plugin on or off (restart needed) |
 | 9 | Advanced | updates, opening the settings file |
 
@@ -174,7 +174,7 @@ Leader: **Space**. Shortcuts of a disabled plugin disappear with it.
 | **Windows** | `wv` / `ws` split · `wq` close · `wh` `wj` `wk` `wl` focus · `wH` `wJ` `wK` `wL` move · `w+` `w-` `w>` `w<` resize · `w=` equalize · `ww` save |
 | **Tabs** | `to` new · `tc` close · `tn` / `tp` next / previous · `tf` / `tl` first / last · `t>` / `t<` move |
 | **Sessions** | `ss` save · `sr` restore · `sf` find |
-| **Debug (Python)** | `dp` debug a file · `db` breakpoint · `dB` conditional breakpoint · `du` panels · `de` inspect |
+| **Debug (Python)** | `dd` debug this file / continue · `dp` choose a file · `da` with arguments · `db` breakpoint · `dB` conditional breakpoint · `dC` clear breakpoints · `dr` restart · `dq` quit · `du` panel · `de` inspect · `dw` watch · `d?` keys |
 | **Other** | `u` undo history · `qq` quit |
 
 Without the leader:
@@ -231,18 +231,29 @@ Deleted files go to the trash.
   instruction_set = "arm64"
   ```
 
-**Python debugger.** `Space` `d` `p` picks a file and starts debugging it. While stopped, single keys drive the session (a legend shows them):
+**Python debugger.** `Space` `d` `d` debugs the current file (`Space` `d` `p` picks one, `Space` `d` `a` asks for arguments). The session opens in its own tab: the code with a key bar on top, the program's console below and a live panel on the right. When the program reads its input (`input()`, `sys.stdin`), a small window opens with its prompt: `Enter` sends the line, `Ctrl-d` ends the input, `Esc` hides it (`t` brings it back).
+
+The panel shows:
+
+- **state**: paused / running / exception / finished, step counter and the trail of the last lines visited;
+- **changes** since the previous step (`total  0 → 1`, new variables), also highlighted in the variables;
+- **variables** (locals, filtered globals), **watches**, **call stack** (`Enter` selects a frame) and **breakpoints**.
+
+Without any breakpoint it stops on the first line. While stopped, single keys drive it (the code is read-only meanwhile; `?` shows them all):
 
 | Key | Action |
 |---|---|
-| `c` | continue |
 | `n` | next line |
-| `i` | step into |
-| `o` | step out |
-| `x` | stop |
-| `b` | breakpoint |
-| `e` | inspect |
-| `u` | panels |
+| `i` / `o` | step into / out of a function |
+| `c` | continue to the next breakpoint |
+| `Enter` | run to the cursor line |
+| `b` / `B` / `L` | breakpoint / conditional / log point |
+| `e` or `K` | inspect the value under the cursor (or the selection) |
+| `a` | watch an expression |
+| `p` / `r` / `x` | pause / restart / stop |
+| `Tab` / `t` | go to the panel / the console |
+
+In the panel: `Enter` / `l` / `h` open and fold, `s` edits a value, `y` copies it, `d` deletes a watch or breakpoint. When the program ends, the panel keeps the last state and the exit code; fix the code, then `Space` `d` `r` reruns it, `Space` `d` `q` closes the tab. debugpy is installed by Mason; a project `.venv`/`venv` (or `$VIRTUAL_ENV`) is used to run the program.
 
 **Terminal.** `Space` `o` `t` opens it in the chosen layout. Its colors follow the palette.
 
@@ -277,7 +288,7 @@ Each plugin can be turned off in settings → Plugins (or `plugins` in `user_con
 | `lint` | nvim-lint | linting |
 | `hlchunk` | hlchunk.nvim | indent guides, current block |
 | `render_markdown` | render-markdown.nvim | Markdown rendering |
-| `python_debug` | nvim-dap, nvim-dap-ui | Python debugger |
+| `python_debug` | nvim-dap, nvim-dap-python, nvim-dap-virtual-text, mason-nvim-dap | Python debugger (MIVN's own interface) |
 
 ## Commands
 
@@ -312,6 +323,7 @@ lua/mivn/                MIVN itself: settings, theme, keymaps, UI, updates
 lua/plugins/             one file per plugin
 lua/snippets/            one file per language
 after/ftplugin/          per-language buffer options
+python/debug/            helper put on PYTHONPATH by the Python debugger
 ```
 
 [`lua/mivn/README.md`](lua/mivn/README.md) maps every module and says where to make each kind of change. Run `.claude/check.sh` after a change: it runs a static check and a startup check.

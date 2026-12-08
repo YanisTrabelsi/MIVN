@@ -1,15 +1,17 @@
 -- Language servers: which ones MIVN knows, how they map to `languages` in
--- user_config.lua, and whether each should run. Used at startup by plugins/lsp.lua
--- and again by settings.lua when user_config.lua is saved.
+-- user_config.lua, whether each should run, and which ones Mason installs.
+-- Used at startup by plugins/lsp.lua and again by settings.lua when
+-- user_config.lua is saved.
 local M = {}
 
 -- `mason = false`: installed outside Mason (asm-lsp comes from brew/cargo).
+-- `package`: Mason package name.
 M.servers = {
 	{ name = "asm_lsp", languages = { "assembly" }, mason = false },
-	{ name = "clangd", languages = { "c", "cpp" } },
-	{ name = "pyright", languages = { "python" } },
-	{ name = "bashls", languages = { "bash" } },
-	{ name = "lua_ls", languages = { "lua" } },
+	{ name = "clangd", languages = { "c", "cpp" }, package = "clangd" },
+	{ name = "pyright", languages = { "python" }, package = "pyright" },
+	{ name = "bashls", languages = { "bash" }, package = "bash-language-server" },
+	{ name = "lua_ls", languages = { "lua" }, package = "lua-language-server" },
 }
 
 local known = {}
@@ -47,10 +49,7 @@ end
 
 -- A server's own `enabled` wins; otherwise any of its languages turns it on.
 -- Extra (unknown) servers run only with `enabled = true`.
-local function wanted(name, config, user)
-	if not config.plugins.lsp then
-		return false
-	end
+local function wanted_by_languages(name, config, user)
 	local options = user[name]
 	if type(options) == "table" and options.enabled ~= nil then
 		return options.enabled == true
@@ -61,6 +60,110 @@ local function wanted(name, config, user)
 		end
 	end
 	return false
+end
+
+local function wanted(name, config, user)
+	return config.plugins.lsp and wanted_by_languages(name, config, user)
+end
+
+-- Should `name` be installed? With language_servers.uninstall_disabled, only
+-- the servers that are wanted; otherwise all of them.
+function M.should_install(name, config)
+	if not M.can_install(name) then
+		return false
+	end
+	if not config.language_servers.uninstall_disabled then
+		return true
+	end
+	return wanted_by_languages(name, config, M.user_servers(config))
+end
+
+-- Mason package of every server MIVN should install: the known servers (or the
+-- list in plugin_options.lsp.ensure_installed; false = none), plus extra servers
+-- with `ensure_installed = true`.
+local function packages_to_install(config, registry)
+	local ensure = config.plugin_options.lsp.ensure_installed
+	local packages = {}
+	for _, server in ipairs(M.servers) do
+		local listed = type(ensure) == "table" and vim.tbl_contains(ensure, server.name)
+		if server.package and (listed or (ensure ~= false and type(ensure) ~= "table" and M.should_install(server.name, config))) then
+			packages[server.package] = true
+		end
+	end
+	local extra = {}
+	for name, options in pairs(M.user_servers(config)) do
+		if not known[name] and type(options) == "table" and options.ensure_installed == true then
+			extra[name] = true
+		end
+	end
+	if type(ensure) == "table" then
+		for _, name in ipairs(ensure) do
+			if not known[name] then
+				extra[name] = true
+			end
+		end
+	end
+	if next(extra) then
+		for _, spec in ipairs(registry.get_all_package_specs()) do
+			local server = vim.tbl_get(spec, "neovim", "lspconfig")
+			if server and extra[server] then
+				packages[spec.name] = true
+				extra[server] = nil
+			end
+		end
+		for name in pairs(extra) do
+			vim.notify(("MIVN: no Mason package for the language server %q."):format(name), vim.log.levels.WARN)
+		end
+	end
+	return packages
+end
+
+-- Brings Mason in line with the settings, in the background: installs the servers
+-- MIVN should install and, with language_servers.uninstall_disabled, removes the
+-- servers of disabled languages. Turning the whole LSP plugin off changes nothing.
+function M.sync_installs(config)
+	if not config.plugins.lsp then
+		return
+	end
+	-- Deferred: loading Mason costs a few milliseconds, kept off the startup path.
+	vim.defer_fn(function()
+		local ok, registry = pcall(require, "mason-registry")
+		if not ok then
+			return
+		end
+		registry.refresh(vim.schedule_wrap(function()
+			for name in pairs(packages_to_install(config, registry)) do
+				local found, package = pcall(registry.get_package, name)
+				if found and not package:is_installed() and not package:is_installing() then
+					vim.notify(("MIVN: %s installing…"):format(name), vim.log.levels.INFO)
+					package:install({}, vim.schedule_wrap(function(success)
+						if success then
+							vim.notify(("MIVN: %s installed."):format(name), vim.log.levels.INFO)
+							pcall(M.apply, require("mivn.settings").current())
+						end
+					end))
+				end
+			end
+			if not config.language_servers.uninstall_disabled then
+				return
+			end
+			for _, server in ipairs(M.servers) do
+				local found, package = server.package ~= nil, nil
+				if found then
+					found, package = pcall(registry.get_package, server.package)
+				end
+				if found and package and not M.should_install(server.name, config)
+					and package:is_installed() and not package:is_uninstalling() then
+					pcall(vim.lsp.enable, server.name, false)
+					package:uninstall({}, vim.schedule_wrap(function(success, err)
+						vim.notify(success and ("MIVN: %s uninstalled."):format(server.package)
+							or ("MIVN: %s: %s"):format(server.package, tostring(err)),
+							success and vim.log.levels.INFO or vim.log.levels.ERROR)
+					end))
+				end
+			end
+		end))
+	end, 300)
 end
 
 -- Enables or disables every server according to `config` (settings.current()).

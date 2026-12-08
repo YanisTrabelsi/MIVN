@@ -11,18 +11,12 @@ local function cleanup(buf)
 	end
 end
 
-local function delay()
-	local ok, settings = pcall(require, "mivn.settings")
-	return ok and settings.current().autosave.delay_ms or 200
+local function settings()
+	return require("mivn.settings").current().autosave
 end
 
 local function schedule_save(buf)
-	local ok, settings = pcall(require, "mivn.settings")
-	if ok and not settings.current().autosave.enabled then
-		cleanup(buf)
-		return
-	end
-	if not vim.api.nvim_buf_is_valid(buf) then
+	if not settings().enabled or not vim.api.nvim_buf_is_valid(buf) then
 		cleanup(buf)
 		return
 	end
@@ -36,16 +30,12 @@ local function schedule_save(buf)
 		return
 	end
 	timers[buf] = timer
-	timer:start(delay(), 0, vim.schedule_wrap(function()
+	timer:start(settings().delay_ms, 0, vim.schedule_wrap(function()
 		if timers[buf] ~= timer then
 			return
 		end
 		cleanup(buf)
-		local settings_ok, current_settings = pcall(require, "mivn.settings")
-		if settings_ok and not current_settings.current().autosave.enabled then
-			return
-		end
-		if not vim.api.nvim_buf_is_valid(buf) or not vim.bo[buf].modified then
+		if not settings().enabled or not vim.api.nvim_buf_is_valid(buf) or not vim.bo[buf].modified then
 			return
 		end
 		-- Never write while this buffer is in Insert mode: BufWritePre may format it.

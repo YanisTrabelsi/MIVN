@@ -60,6 +60,5 @@ return {
 		}
 		setup = vim.tbl_deep_extend("force", setup, options.setup or {})
 		require("which-key").setup(setup)
-		require("mivn.theme").apply()
 	end,
 }

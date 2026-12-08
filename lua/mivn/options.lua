@@ -3,20 +3,14 @@
 -- at startup and again whenever the settings are saved.
 local M = {}
 
--- Windows MIVN draws itself (dashboard, panels, terminals, help) keep their own look.
-function M.is_editor_window(win)
-	if vim.api.nvim_win_get_config(win).relative ~= "" then
-		return false
-	end
-	local buf = vim.api.nvim_win_get_buf(win)
-	return vim.bo[buf].buftype == "" and vim.bo[buf].filetype ~= "dashboard"
-end
+local statusline = "%!v:lua.require('mivn.ui.statusline').render()"
+local statuscolumn = "%!v:lua.require('mivn.ui.statuscolumn').render()"
 
 local severities = { hint = vim.diagnostic.severity.HINT, info = vim.diagnostic.severity.INFO,
 	warn = vim.diagnostic.severity.WARN, error = vim.diagnostic.severity.ERROR }
 
--- Window-local options from `editor`; other windows get them switched off so
--- the global value (inherited by new windows) never leaks into terminals or the dashboard.
+-- Window-local options from `editor`, for file windows. They are also set
+-- globally, so new windows start with them.
 local function window_options(editor)
 	return {
 		number = editor.line_numbers,
@@ -28,17 +22,44 @@ local function window_options(editor)
 		list = editor.show_invisibles,
 		spell = editor.spell,
 		smoothscroll = editor.smooth_scroll,
+		statuscolumn = statuscolumn,
+		statusline = statusline,
 	}
 end
 
+-- Options of a window, by what it shows. A window keeps its options when its buffer
+-- changes, so a file opened where the dashboard or a terminal was gets its look back.
+--   file      every `editor` option
+--   terminal  no numbers, guides or spelling
+--   other     (help, Oil, quickfix…) numbers, but no guides or spelling
+--   drawn     (floating windows, dashboard) no guides or spelling; the rest is
+--             the window's own look
 local plain = { colorcolumn = "", list = false, spell = false, signcolumn = "no" }
+
+local function options_for(win)
+	local buf = vim.api.nvim_win_get_buf(win)
+	if vim.api.nvim_win_get_config(win).relative ~= "" or vim.bo[buf].filetype == "dashboard" then
+		return plain
+	end
+	local editor = require("mivn.settings").current().editor
+	local buftype = vim.bo[buf].buftype
+	if buftype == "" then
+		return window_options(editor)
+	end
+	local terminal = buftype == "terminal"
+	return vim.tbl_extend("force", plain, {
+		number = not terminal and editor.line_numbers,
+		relativenumber = not terminal and editor.relative_numbers,
+		statuscolumn = terminal and "" or statuscolumn,
+		statusline = statusline,
+	})
+end
 
 function M.apply_window(win)
 	if not vim.api.nvim_win_is_valid(win) then
 		return
 	end
-	local options = M.is_editor_window(win) and window_options(require("mivn.settings").current().editor) or plain
-	for name, value in pairs(options) do
+	for name, value in pairs(options_for(win)) do
 		if vim.wo[win][name] ~= value then
 			vim.wo[win][name] = value
 		end
@@ -116,6 +137,12 @@ function M.setup()
 		pattern = { [".*%.S"] = "asm" },
 	})
 
+	-- No remote plugins: skip the provider probes (the Python one alone costs ~85 ms
+	-- the first time a Python file is opened).
+	for _, provider in ipairs({ "python3", "node", "perl", "ruby" }) do
+		vim.g["loaded_" .. provider .. "_provider"] = 0
+	end
+
 	vim.opt.termguicolors = true
 	vim.opt.cmdheight = 0
 	vim.opt.showmode = false -- the status line shows the mode
@@ -127,14 +154,17 @@ function M.setup()
 	vim.o.undolevels = 10000
 	-- Block modes hide the terminal cursor; autocmds/cursor.lua draws a themed one instead.
 	vim.opt.guicursor = "n-v-ve-o:block-MivnCursorHidden,c:block,i:ver25,r:hor20"
-	vim.o.statusline = "%!v:lua.require('mivn.ui.statusline').render()"
-	vim.o.statuscolumn = "%!v:lua.require('mivn.ui.statuscolumn').render()"
 
 	M.apply()
-	vim.api.nvim_create_autocmd("User", {
-		group = vim.api.nvim_create_augroup("MivnOptions", { clear = true }),
-		pattern = "MivnSettingsReloaded",
-		callback = M.apply,
+	local group = vim.api.nvim_create_augroup("MivnOptions", { clear = true })
+	vim.api.nvim_create_autocmd("User", { group = group, pattern = "MivnSettingsReloaded", callback = M.apply })
+	-- Scheduled: plugins (dashboard, terminals) set their window options on these events too.
+	vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter" }, {
+		group = group,
+		callback = function()
+			local win = vim.api.nvim_get_current_win()
+			vim.schedule(function() M.apply_window(win) end)
+		end,
 	})
 end
 

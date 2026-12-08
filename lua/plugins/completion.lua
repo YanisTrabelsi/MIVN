@@ -22,7 +22,6 @@ return {
 	event = { "InsertEnter", "CmdlineEnter" },
 	dependencies = dependencies,
 	config = function()
-		require("mivn.theme").apply()
 		local cmp = require("cmp")
 		local luasnip
 		if snippets_enabled then
@@ -78,7 +77,7 @@ return {
 			Constant = "\u{eb5d}", Struct = "\u{ea91}", Event = "\u{ea86}", Operator = "\u{eb64}",
 			TypeParameter = "\u{ea92}",
 		}
-		local sources_label = { nvim_lsp = "lsp", luasnip = "snippet", buffer = "buffer", cmdline = "cmd" }
+		local sources_label = { nvim_lsp = "lsp", luasnip = "snippet", cmdline = "cmd" }
 		-- styles.completion: chips (kind as a short tinted label first), icons, plain (kind on the right).
 		local function formatting()
 			local name = style.get("completion")
@@ -138,6 +137,5 @@ return {
 		})
 
 		cmp.setup.cmdline(":", { mapping = cmp.mapping.preset.cmdline(), sources = { { name = "cmdline" } } })
-		cmp.setup.cmdline("/", { mapping = cmp.mapping.preset.cmdline(), sources = { { name = "buffer" } } })
 	end,
 }

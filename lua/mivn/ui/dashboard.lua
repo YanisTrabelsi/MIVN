@@ -427,7 +427,6 @@ function M.setup()
 	setup = vim.tbl_deep_extend("force", setup, settings.plugin_options("dashboard").setup or {})
 	M.last_setup = setup
 	require("dashboard").setup(setup)
-	require("mivn.theme").apply()
 	M.refresh_animation()
 end
 

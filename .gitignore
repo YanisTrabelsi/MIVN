@@ -8,3 +8,6 @@ lazy-lock.json
 # OS
 .DS_Store
 Thumbs.db
+
+# Python bytecode (python/debug/)
+__pycache__/

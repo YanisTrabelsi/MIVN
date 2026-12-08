@@ -1,5 +1,7 @@
 -- Applies MIVN's palette (settings: theme.colors) to every highlight group MIVN
--- and its plugins use, and configures Catppuccin. Re-applied on ColorScheme.
+-- and its plugins use, and configures Catppuccin. Re-applied on ColorScheme and
+-- when the settings are saved. Plugins define their groups with `default`, so
+-- groups set here are never overwritten when a plugin loads later.
 local M = {}
 
 local function mix(first, second, amount)
@@ -13,22 +15,7 @@ local function mix(first, second, amount)
 end
 
 local function settings()
-	local ok, module = pcall(require, "mivn.settings")
-	if ok then
-		return module.get()
-	end
-	return {
-		theme = {
-			flavour = "mocha",
-			transparent_background = true,
-			transparent_floats = true,
-			colors = {
-				primary = "#CBA6F7", secondary = "#A6F7B2", background = "#1E1E2E",
-				text = "#CDD6F4", muted = "#6C7086", surface = "#313244",
-				error = "#F38BA8", warning = "#F9E2AF", success = "#A6E3A1", info = "#89B4FA", visual = "#FAB387",
-			},
-		},
-	}
+	return require("mivn.settings").current()
 end
 
 -- Design tokens. Every MIVN surface is built from these, so a change here
@@ -41,7 +28,7 @@ function M.tokens(config)
 	config = config or settings()
 	local palette = config.theme.colors
 	local float = config.theme.transparent_floats and "NONE" or palette.surface
-	local text_titles = config.styles and config.styles.titles == "text"
+	local text_titles = config.styles.titles == "text"
 	return {
 		palette = palette,
 		float = float,
@@ -108,9 +95,9 @@ function M.apply()
 	set("LspInlayHint", { fg = t.subtle, bg = t.tint(palette.muted, 0.88), italic = true })
 
 	-- Diagnostics: colored text on a faint tint of the same color, wavy underline.
+	local tinted = config.styles.diagnostics == "tinted"
 	for name, color in pairs({ Error = palette.error, Warn = palette.warning, Info = palette.info, Hint = secondary, Ok = palette.success }) do
 		set("Diagnostic" .. name, { fg = color })
-		local tinted = not config.styles or config.styles.diagnostics == "tinted"
 		set("DiagnosticVirtualText" .. name, { fg = color, bg = tinted and t.tint(color, 0.88) or "NONE", italic = true })
 		set("DiagnosticVirtualLines" .. name, { fg = color, italic = true })
 		set("DiagnosticUnderline" .. name, { undercurl = true, sp = color })
@@ -261,7 +248,7 @@ function M.apply()
 	-- ─── ToggleTerm ────────────────────────────────────────────────────────
 	-- opaque = true: solid palette background. Otherwise follows transparent_floats
 	-- (see-through to the terminal emulator; with winblend 0 the code behind stays hidden).
-	local term_options = config.plugin_options and config.plugin_options.toggleterm or {}
+	local term_options = config.plugin_options.toggleterm
 	local term_background = term_options.opaque ~= false and palette.background or float_background
 	set("ToggleTermNormalFloat", { fg = palette.text, bg = term_background })
 	set("ToggleTermFloatBorder", { fg = frame, bg = term_background })
@@ -284,7 +271,7 @@ function M.apply()
 		Module = palette.visual, Keyword = palette.error, Snippet = secondary, Text = palette.muted,
 		Constant = palette.visual, EnumMember = palette.visual, File = palette.text, Folder = primary,
 	}
-	local chips = not config.styles or config.styles.completion == "chips"
+	local chips = config.styles.completion == "chips"
 	set("CmpItemKind", { fg = palette.muted, bg = chips and t.tint(palette.muted, 0.85) or "NONE" })
 	for kind, color in pairs(kinds) do
 		set("CmpItemKind" .. kind, { fg = color, bg = chips and t.tint(color, 0.85) or "NONE" })
@@ -345,8 +332,54 @@ function M.apply()
 	set("MivnPanelOn", { fg = palette.success, bold = true })
 	set("MivnPanelOff", { fg = palette.muted })
 	set("MivnPanelRestart", { fg = palette.warning })
-	set("MivnDebugLegend", { link = "MivnPanelNormal" })
-	set("MivnDebugLegendKey", { fg = secondary, bold = true })
+
+	-- ─── Python debugger (ui/debugger.lua) ──────────────────────────────────
+	set("MivnDebugNormal", { fg = palette.text, bg = float_background })
+	set("MivnDebugCursorLine", { bg = selection })
+	set("MivnDebugBar", { fg = palette.text, bg = transparent and "NONE" or palette.background })
+	set("MivnDebugBarText", { fg = palette.text, bold = true })
+	set("MivnDebugBarMuted", { fg = t.subtle })
+	set("MivnDebugKey", { fg = secondary, bg = t.tint(secondary, 0.85), bold = true })
+	set("MivnDebugHint", { fg = t.subtle })
+	set("MivnDebugText", { fg = palette.text })
+	set("MivnDebugMuted", { fg = palette.muted, italic = true })
+	set("MivnDebugRule", { fg = t.rule })
+	set("MivnDebugSection", { fg = primary, bold = true })
+	set("MivnDebugSectionClosed", { fg = palette.muted, bold = true })
+	set("MivnDebugArrow", { fg = primary })
+	set("MivnDebugScope", { fg = palette.info, bold = true })
+	set("MivnDebugName", { fg = palette.text })
+	set("MivnDebugValue", { fg = secondary })
+	set("MivnDebugNumber", { fg = palette.visual })
+	set("MivnDebugString", { fg = palette.success })
+	set("MivnDebugConst", { fg = palette.info, italic = true })
+	set("MivnDebugType", { fg = palette.muted, italic = true })
+	set("MivnDebugFile", { fg = palette.info, bold = true })
+	set("MivnDebugLine", { fg = secondary, bold = true })
+	set("MivnDebugTrail", { fg = palette.muted })
+	set("MivnDebugChanged", { fg = palette.warning, bold = true })
+	set("MivnDebugAdded", { fg = palette.success, bold = true })
+	set("MivnDebugOld", { fg = palette.muted, strikethrough = true })
+	set("MivnDebugCurrent", { fg = secondary, bold = true })
+	set("MivnDebugError", { fg = palette.error, bold = true })
+	set("MivnDebugBreakpoint", { fg = palette.error })
+	set("MivnDebugBreakpointCondition", { fg = palette.warning })
+	set("MivnDebugLogPoint", { fg = palette.info })
+	set("MivnDebugBreakpointRejected", { fg = palette.muted })
+	set("MivnDebugStopped", { fg = secondary, bold = true })
+	set("MivnDebugStoppedLine", { bg = t.tint(secondary, 0.86) })
+	set("MivnDebugInputBorder", { fg = palette.warning, bg = float_background })
+	set("MivnDebugExceptionLine", { bg = t.tint(palette.error, 0.82) })
+	for name, color in pairs({ Paused = primary, Running = palette.info, Exception = palette.error,
+		Ended = palette.muted, Starting = palette.warning, Console = palette.info, Title = primary }) do
+		set("MivnDebugStatus" .. name, t.chip(color))
+		set("MivnDebugStatus" .. name .. "Cap", { fg = color })
+	end
+	-- nvim-dap-virtual-text: values next to the code.
+	set("NvimDapVirtualText", { fg = t.subtle, bg = t.tint(primary, 0.9), italic = true })
+	set("NvimDapVirtualTextChanged", { fg = palette.warning, bg = t.tint(palette.warning, 0.88), bold = true })
+	set("NvimDapVirtualTextError", { fg = palette.error, bg = t.tint(palette.error, 0.88), italic = true })
+	set("NvimDapVirtualTextInfo", { fg = palette.info, italic = true })
 
 	-- Terminal ANSI colors (0–7 normal, 8–15 bright) from the palette.
 	local ansi = {
@@ -382,12 +415,8 @@ function M.setup_colorscheme()
 			latte = { text = palette.text, base = palette.background },
 		},
 		highlight_overrides = {
-			mocha = function(colors)
-				return {
-					Comment = { fg = colors.lavender, style = { "italic" } },
-					IblIndent = { fg = palette.surface },
-					IblScope = { fg = palette.primary },
-				}
+			all = function(colors)
+				return { Comment = { fg = colors.lavender, style = { "italic" } } }
 			end,
 		},
 		styles = {
@@ -420,23 +449,15 @@ function M.setup_colorscheme()
 	options.flavour = config.theme.flavour
 	options.transparent_background = config.theme.transparent_background
 	catppuccin.setup(options)
-	vim.cmd.colorscheme("catppuccin")
-	M.apply()
+	vim.cmd.colorscheme("catppuccin") -- the ColorScheme autocmd below applies the MIVN groups
 	return true
 end
 
-local group = vim.api.nvim_create_augroup("MivnTheme", { clear = true })
+-- Any color scheme (Catppuccin or one loaded by hand) gets the MIVN groups on top.
 vim.api.nvim_create_autocmd("ColorScheme", {
-	group = group,
+	group = vim.api.nvim_create_augroup("MivnTheme", { clear = true }),
 	callback = function()
-		vim.schedule(M.apply)
-	end,
-})
-vim.api.nvim_create_autocmd("User", {
-	group = group,
-	pattern = "VeryLazy",
-	callback = function()
-		vim.schedule(M.apply)
+		M.apply()
 	end,
 })
 

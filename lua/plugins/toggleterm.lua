@@ -70,6 +70,5 @@ return {
 				term:toggle()
 			end, { desc = "Toggle terminal", silent = true })
 		end
-		require("mivn.theme").apply()
 	end,
 }

@@ -25,7 +25,7 @@ return {
 		"<Space>lf formats the current file",
 		"<Space>ss saves the session; <Space>sr brings it back",
 		"Type a snippet trigger such as main or class, then press <Tab>",
-		"<Space>dp starts the Python debugger on a file",
+		"<Space>dd debugs the current Python file, ? lists the keys",
 		"Press <Space> and wait: which-key lists every shortcut",
 		"Press l on the dashboard to meet the contributors",
 		-- Vim
@@ -72,7 +72,7 @@ return {
 		"<Space>lf formate le fichier courant",
 		"<Space>ss enregistre la session ; <Space>sr la restaure",
 		"Tape un déclencheur de snippet comme main ou class, puis <Tab>",
-		"<Space>dp lance le débogueur Python sur un fichier",
+		"<Espace>dd débogue le fichier Python courant, ? liste les touches",
 		"Appuie sur <Space> et attends : which-key liste tous les raccourcis",
 		"Appuie sur l dans le dashboard pour voir les contributeurs",
 		"5j descend de cinq lignes : les numéros relatifs donnent le compte",

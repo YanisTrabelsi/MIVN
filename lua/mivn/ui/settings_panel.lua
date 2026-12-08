@@ -38,8 +38,14 @@ local function bool(path, label, help, restart)
 	return { kind = "bool", path = path, label = label, help = help, restart = restart }
 end
 
+-- Enum values come from settings/schema.lua, so the panel never offers an invalid one.
+local function enum(path, label, help, restart)
+	local values = require("mivn.settings.schema").choices[table.concat(path, ".")]
+	return { kind = "enum", path = path, values = values, label = label, help = help, restart = restart }
+end
+
 local function style(name, label, help, restart)
-	return { kind = "enum", path = { "styles", name }, values = require("mivn.ui.style").choices[name], label = label, help = help, restart = restart }
+	return enum({ "styles", name }, label, help, restart)
 end
 
 local function plugin(name, help)
@@ -51,12 +57,11 @@ local sections = {
 		title = { en = "Appearance", fr = "Apparence" },
 		summary = { en = "theme, colors", fr = "thème, couleurs" },
 		items = {
-			{ kind = "enum", path = { "theme", "flavour" }, values = { "mocha", "macchiato", "frappe", "latte" },
-				label = { en = "Flavour", fr = "Variante" }, help = { en = "Catppuccin palette variant.", fr = "Variante de la palette Catppuccin." } },
+			enum({ "theme", "flavour" }, { en = "Flavour", fr = "Variante" }, { en = "Catppuccin palette variant.", fr = "Variante de la palette Catppuccin." }),
 			bool({ "theme", "transparent_background" }, { en = "Transparent background", fr = "Fond transparent" },
 				{ en = "Off: solid editor background.", fr = "Non : fond d'éditeur opaque." }),
-			{ kind = "enum", path = { "theme", "cursorline_style" }, values = { "tint", "underline" }, label = { en = "Cursor line style", fr = "Style de la ligne du curseur" },
-				help = { en = "tint: soft background · underline: green underline.", fr = "tint : fond léger · underline : soulignement vert." } },
+			enum({ "theme", "cursorline_style" }, { en = "Cursor line style", fr = "Style de la ligne du curseur" },
+				{ en = "tint: soft background · underline: underlined in the secondary color.", fr = "tint : fond léger · underline : soulignée de la couleur secondaire." }),
 			bool({ "theme", "transparent_floats" }, { en = "Transparent popups", fr = "Fenêtres transparentes" },
 				{ en = "Off: popups use the surface color.", fr = "Non : les fenêtres flottantes utilisent la couleur surface." }),
 			{ kind = "color", path = { "theme", "colors", "primary" }, label = { en = "Primary", fr = "Principale" },
@@ -86,8 +91,6 @@ local sections = {
 				{ en = "pills: rounded · powerline: arrows · blocks: square · minimal: text only.", fr = "pills : arrondie · powerline : flèches · blocks : carrée · minimal : texte seul." }),
 			style("tabline", { en = "Tab bar", fr = "Barre d'onglets" },
 				{ en = "Same choices as the status bar, for the current tab.", fr = "Mêmes choix que la barre d'état, pour l'onglet courant." }),
-			{ kind = "enum", path = { "dashboard", "style" }, values = { "classic", "modern", "minimal", "card" }, label = { en = "Dashboard", fr = "Dashboard" },
-				help = { en = "classic · modern: gradient, icons · minimal · card: framed.", fr = "classic · modern : dégradé, icônes · minimal · card : encadré." } },
 			style("telescope", { en = "Search (Telescope)", fr = "Recherche (Telescope)" },
 				{ en = "modern: preview on the right · dropdown: centered · ivy: bottom · vertical: preview above.", fr = "modern : aperçu à droite · dropdown : centré · ivy : en bas · vertical : aperçu au-dessus." }),
 			style("completion", { en = "Completion menu", fr = "Menu de complétion" },
@@ -111,12 +114,12 @@ local sections = {
 		summary = { en = "start screen", fr = "écran d'accueil" },
 		items = {
 			{ kind = "string", path = { "dashboard", "title" }, label = { en = "Title", fr = "Titre" }, help = { en = "Text under the logo.", fr = "Texte sous le logo." } },
-			{ kind = "enum", path = { "dashboard", "language" }, values = { "en", "fr" }, label = { en = "Language", fr = "Langue" },
-				help = { en = "Dashboard, leaderboard and this panel.", fr = "Dashboard, leaderboard et ce panneau." } },
-			{ kind = "enum", path = { "dashboard", "style" }, values = { "classic", "modern", "minimal", "card" }, label = { en = "Style", fr = "Style" },
-				help = { en = "classic: the original · modern: gradient, icons · minimal: bare list · card: framed card.", fr = "classic : l'original · modern : dégradé, icônes · minimal : liste épurée · card : carte encadrée." } },
-			{ kind = "enum", path = { "dashboard", "layout" }, values = { "centered", "top", "compact" }, label = { en = "Layout", fr = "Disposition" },
-				help = { en = "compact: title only, no logo.", fr = "compact : titre seul, sans logo." } },
+			enum({ "dashboard", "language" }, { en = "Language", fr = "Langue" },
+				{ en = "Dashboard, leaderboard, update prompt and this panel.", fr = "Dashboard, leaderboard, mises à jour et ce panneau." }),
+			enum({ "dashboard", "style" }, { en = "Style", fr = "Style" },
+				{ en = "classic: the original · modern: gradient, icons · minimal: bare list · card: framed card.", fr = "classic : l'original · modern : dégradé, icônes · minimal : liste épurée · card : carte encadrée." }),
+			enum({ "dashboard", "layout" }, { en = "Layout", fr = "Disposition" },
+				{ en = "compact: title only, no logo.", fr = "compact : titre seul, sans logo." }),
 			bool({ "dashboard", "show_logo" }, { en = "Show logo", fr = "Afficher le logo" }, { en = "MIVN ASCII logo.", fr = "Logo ASCII MIVN." }),
 			bool({ "dashboard", "animation", "enabled" }, { en = "Title glow", fr = "Lueur du titre" },
 				{ en = "Soft light sliding across the title.", fr = "Lumière douce qui glisse sur le titre." }),
@@ -148,7 +151,7 @@ local sections = {
 		items = {
 			bool({ "editor", "relative_numbers" }, { en = "Relative line numbers", fr = "Numéros relatifs" },
 				{ en = "Numbers count from the cursor line, handy for 5j / 3k.", fr = "Numéros comptés depuis le curseur, pratique pour 5j / 3k." }),
-			bool({ "editor", "cursorline" }, { en = "Cursor line", fr = "Ligne du curseur" }, { en = "Underline the cursor's line.", fr = "Souligne la ligne du curseur." }),
+			bool({ "editor", "cursorline" }, { en = "Cursor line", fr = "Ligne du curseur" }, { en = "Highlight the cursor's line (look: Appearance › Cursor line style).", fr = "Met en valeur la ligne du curseur (aspect : Apparence › Style de la ligne du curseur)." }),
 			bool({ "editor", "wrap" }, { en = "Wrap long lines", fr = "Retour à la ligne" }, { en = "Long lines continue on the next screen line.", fr = "Les longues lignes continuent sur la ligne suivante." }),
 			{ kind = "number", path = { "editor", "scrolloff" }, min = 0, max = 30, step = 1,
 				label = { en = "Scroll margin", fr = "Marge de défilement" }, help = { en = "Lines kept visible above and below the cursor.", fr = "Lignes gardées visibles autour du curseur." } },
@@ -177,8 +180,8 @@ local sections = {
 			bool({ "editor", "split_below" }, { en = "Split below", fr = "Diviser en dessous" }, { en = ":split opens the new window below.", fr = ":split ouvre la nouvelle fenêtre en dessous." }),
 			bool({ "editor", "persistent_undo" }, { en = "Persistent undo", fr = "Annulation persistante" }, { en = "Undo history survives closing the file.", fr = "L'historique d'annulation survit à la fermeture du fichier." }),
 			bool({ "editor", "spell" }, { en = "Spell check", fr = "Correcteur orthographique" }, { en = "Underline misspelled words.", fr = "Souligne les fautes d'orthographe." }),
-			{ kind = "enum", path = { "editor", "spell_language" }, values = { "en", "fr", "en,fr" },
-				label = { en = "Spell language", fr = "Langue du correcteur" }, help = { en = "French asks once to download its dictionary.", fr = "Le français demande une fois de télécharger son dictionnaire." } },
+			enum({ "editor", "spell_language" }, { en = "Spell language", fr = "Langue du correcteur" },
+				{ en = "French asks once to download its dictionary.", fr = "Le français demande une fois de télécharger son dictionnaire." }),
 			bool({ "editor", "inlay_hints" }, { en = "Inlay hints", fr = "Indices dans le code" }, { en = "Types and parameter names shown inside the code.", fr = "Types et noms de paramètres affichés dans le code." }),
 			{ kind = "number", path = { "editor", "timeout_ms" }, min = 100, max = 3000, step = 100, unit = "ms",
 				label = { en = "Key combo timeout", fr = "Délai des combinaisons" }, help = { en = "Time allowed to finish a key sequence.", fr = "Temps pour terminer une suite de touches." } },
@@ -195,10 +198,10 @@ local sections = {
 			bool({ "diagnostics", "update_in_insert" }, { en = "Errors while typing", fr = "Erreurs pendant la frappe" }, { en = "Refresh diagnostics in Insert mode.", fr = "Met à jour les diagnostics en mode Insertion." }),
 			bool({ "diagnostics", "virtual_lines" }, { en = "Errors under the line", fr = "Erreurs sous la ligne" }, { en = "Full message below the code; replaces inline errors.", fr = "Message complet sous le code ; remplace les erreurs en ligne." }),
 			bool({ "diagnostics", "severity_sort" }, { en = "Errors first", fr = "Erreurs d'abord" }, { en = "Errors drawn above warnings.", fr = "Les erreurs passent devant les avertissements." }),
-			{ kind = "enum", path = { "diagnostics", "min_severity" }, values = { "hint", "info", "warn", "error" },
-				label = { en = "Minimum severity", fr = "Gravité minimale" }, help = { en = "Hide diagnostics below this level.", fr = "Masque les diagnostics en dessous de ce niveau." } },
-			{ kind = "enum", path = { "statusline", "file_name" }, values = { "name", "relative", "full" },
-				label = { en = "Status bar file name", fr = "Nom du fichier (barre)" }, help = { en = "name, path in the project, or full path.", fr = "nom, chemin dans le projet, ou chemin complet." } },
+			enum({ "diagnostics", "min_severity" }, { en = "Minimum severity", fr = "Gravité minimale" },
+				{ en = "Hide diagnostics below this level.", fr = "Masque les diagnostics en dessous de ce niveau." }),
+			enum({ "statusline", "file_name" }, { en = "Status bar file name", fr = "Nom du fichier (barre)" },
+				{ en = "name, path in the project, or full path.", fr = "nom, chemin dans le projet, ou chemin complet." }),
 			bool({ "statusline", "show_position" }, { en = "Status bar position", fr = "Position (barre)" }, { en = "line:column on the right of the status bar.", fr = "ligne:colonne à droite de la barre d'état." }),
 		},
 	},
@@ -212,6 +215,9 @@ local sections = {
 			bool({ "languages", "lua" }, "Lua", { en = "lua_ls.", fr = "lua_ls." }),
 			bool({ "languages", "bash" }, "Bash", { en = "bashls.", fr = "bashls." }),
 			bool({ "languages", "assembly" }, "Assembly", { en = "asm-lsp (install it with brew or cargo).", fr = "asm-lsp (à installer avec brew ou cargo)." }),
+			bool({ "language_servers", "uninstall_disabled" }, { en = "Uninstall when off", fr = "Désinstaller si désactivé" },
+				{ en = "A language turned off also removes its server from Mason (frees disk space); turned back on, it is reinstalled.",
+					fr = "Désactiver un langage désinstalle aussi son serveur (Mason, libère de la place) ; le réactiver le réinstalle." }),
 		},
 	},
 	{
@@ -237,7 +243,7 @@ local sections = {
 			plugin("autopairs", { en = "Auto-close brackets and quotes.", fr = "Ferme automatiquement parenthèses et guillemets." }),
 			plugin("conform", { en = "Format Python with Ruff on save.", fr = "Formate Python avec Ruff à l'enregistrement." }),
 			plugin("lint", { en = "Python warnings with Flake8.", fr = "Avertissements Python avec Flake8." }),
-			plugin("python_debug", { en = "Python debugger (<Space>dp).", fr = "Débogueur Python (<Espace>dp)." }),
+			plugin("python_debug", { en = "Python debugger (<Space>dd).", fr = "Débogueur Python (<Espace>dd)." }),
 		},
 	},
 	{
@@ -328,8 +334,6 @@ local function change(item, direction)
 			end
 			write(item, input)
 		end)
-	elseif item.kind == "action" then
-		item.run()
 	end
 end
 
@@ -667,16 +671,5 @@ function M.open()
 		end,
 	})
 end
-
-function M.toggle()
-	if is_open() then
-		M.close()
-	else
-		M.open()
-	end
-end
-
--- Exposed for tests.
-M._sections = sections
 
 return M
