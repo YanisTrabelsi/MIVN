@@ -1,7 +1,5 @@
--- Reload files changed outside Neovim when the buffer has no unsaved edits.
-vim.opt.autoread = true
-vim.opt.confirm = false
-
+-- Reload files changed outside Neovim when the buffer has no unsaved edits
+-- ('autoread' is on by default; these events make Neovim check more often).
 local group = vim.api.nvim_create_augroup("MivnExternalChanges", { clear = true })
 vim.api.nvim_create_autocmd({ "BufEnter", "FocusGained", "CursorHold", "CursorHoldI" }, {
 	group = group,

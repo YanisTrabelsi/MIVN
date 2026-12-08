@@ -24,33 +24,34 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 
 | File | Purpose |
 |---|---|
-| `init.lua` | Boot order: options → theme → autocmds → tabline → smooth scroll → keymaps → key history → commands → updates → plugins. |
+| `init.lua` | Boot order: options → theme (only without Catppuccin, which applies it itself) → autocmds → tabline → smooth scroll → keymaps → key history → commands → updates → plugins (lazy.nvim, with unused built-in plugins turned off). |
 | `user_config.lua` | The settings the user edits. |
 | `settings/init.lua` | Loads `user_config.lua` over the defaults, live-reloads it on save. `get()` returns a copy, `current()` the shared table (hot paths, read only), `set(path, value)` writes one value into the file and reloads. |
 | `settings/defaults.lua` | Default value of every setting. |
 | `settings/schema.lua` | Validation: allowed choices, number ranges, colors, types. Invalid values fall back to their default. |
 | `settings/file.lua` | Edits one value in `user_config.lua`, keeping comments. |
-| `options.lua` | Vim options, filetypes, undo directory, diagnostics; `apply()` re-applies `editor`/`diagnostics` live. |
-| `theme.lua` | Every highlight group, built from the palette; Catppuccin setup. |
+| `options.lua` | Vim options, filetypes, undo directory, diagnostics; `apply()` re-applies `editor`/`diagnostics` live. Also the per-window look (`apply_window`): file windows get the `editor` options, terminals and special buffers their own, re-applied on `BufEnter`/`WinEnter`. |
+| `theme.lua` | Every highlight group, built from the palette; Catppuccin setup. Re-applied on `ColorScheme` and on settings reload; plugins never need to call it. |
 | `keymaps.lua` | Global keymaps and the arrow-key switch. |
 | `commands.lua` | `:MivnSettings`, `:MivnSettingsFile`, `:MivnSettingsReload`, `:MivnContributors`, `:MivnUpdate`. |
 | `update.lua` | Update check (background, `updates.*`) and install (stash, fast-forward, restore edits). |
-| `lsp.lua` | Known servers, language → server mapping, enable rules. |
+| `lsp.lua` | Known servers, language → server mapping, enable rules, and Mason installs/uninstalls (in the background, after startup). |
 | `key_history.lua` | Recent keys shown in the status line. |
 | `contributors.lua`, `tips.lua` | Leaderboard data, dashboard tips (en/fr, same order in both lists). |
 | `asm_indent.lua` | Assembly `indentexpr`. |
-| `autocmds/` | `autosave`, `cursor` (themed cursor), `editing` (yank flash, restore position, trim spaces), `external_changes` (reload files changed on disk), `status` (restores status line / number column). |
-| `ui/` | Everything MIVN draws itself: `style`, `float`, `statusline`, `statuscolumn`, `tabline`, `smooth_scroll`, `dashboard`, `leaderboard`, `settings_panel`, `arrow_shame`. |
+| `debugger.lua` | Python debugger controller on nvim-dap: session tab, listeners, keys, actions, inspector, stdin window (views in `ui/debugger.lua`). `../python/debug/sitecustomize.py`, put on the program's `PYTHONPATH`, announces each stdin read with an OSC sequence caught by `TermRequest`. |
+| `autocmds/` | `autosave`, `cursor` (themed cursor), `editing` (yank flash, restore position, trim spaces), `external_changes` (reload files changed on disk). |
+| `ui/` | Everything MIVN draws itself: `style`, `float`, `statusline`, `statuscolumn`, `tabline`, `smooth_scroll`, `dashboard`, `leaderboard`, `settings_panel`, `arrow_shame`, `debugger` (debug panel, key bar, help). |
 | `../plugins/*.lua` | One lazy.nvim spec per plugin, gated by its `plugins` switch and lazy-loaded where possible. |
 
 ## How settings flow
 
 `user_config.lua` → `settings` (merge over defaults, validate) → read by modules and plugin specs. On save (or a change in the panel) the live parts re-apply and the `User MivnSettingsReloaded` event fires; modules that depend on settings listen to it. Plugin switches and `plugin_options` need a restart, and MIVN says so. A syntax error keeps the last valid settings.
 
-LSP: a server runs if any of its `languages` is `true`, unless `plugin_options.lsp.servers.<name>.enabled` says otherwise. Extra servers run with `enabled = true` (add `ensure_installed = true` to install them with Mason).
+LSP: a server runs if any of its `languages` is `true`, unless `plugin_options.lsp.servers.<name>.enabled` says otherwise. Extra servers run with `enabled = true` (add `ensure_installed = true` to install them with Mason; the Mason package is found from the server name). Mason itself loads only when needed: `plugins/lsp.lua` puts its `bin/` folder on `PATH` so installed servers start without it.
 
 ## Adding a plugin
 
 1. Add a switch under `plugins` in `settings/defaults.lua` and `user_config.lua`; add its options under `plugin_options` in `user_config.lua` (and in `settings/schema.lua` if some must be tables).
 2. Create `../plugins/<name>.lua` with `enabled = require("mivn.settings").plugin_enabled("<name>")`, a lazy-loading trigger (`event`, `cmd`, `keys`, `ft`), and options from `settings.plugin_options("<name>")`.
-3. Colors: add highlight groups in `theme.lua` from the palette roles. Leader group: add it in `../plugins/whichkey.lua`.
+3. Colors: add highlight groups in `theme.lua` from the palette roles (no need to re-apply the theme from the plugin: plugins define their groups as defaults). Leader group: add it in `../plugins/whichkey.lua`.

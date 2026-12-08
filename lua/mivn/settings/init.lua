@@ -116,6 +116,7 @@ local function apply(previous, quiet)
 	end
 	if vim.g.mivn_lsp_ready then
 		require("mivn.lsp").apply(config)
+		require("mivn.lsp").sync_installs(config)
 	end
 	pcall(vim.api.nvim_exec_autocmds, "User", { pattern = "MivnSettingsReloaded" })
 	report(previous, quiet)

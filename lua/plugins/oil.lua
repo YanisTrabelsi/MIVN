@@ -102,7 +102,6 @@ return {
 		}
 		setup = vim.tbl_deep_extend("force", setup, options.setup or {})
 		require("oil").setup(setup)
-		require("mivn.theme").apply()
 
 		-- Key hints in the footer of the floating view.
 		vim.api.nvim_create_autocmd("BufWinEnter", {

@@ -6,12 +6,8 @@ local namespace
 local redraw_pending = false
 
 local function key_limit()
-	local ok, settings = pcall(require, "mivn.settings")
-	if not ok then
-		return 16, false
-	end
-	local config = settings.current().key_history or {}
-	return config.size or 16, config.enabled == true
+	local config = require("mivn.settings").current().key_history
+	return config.size, config.enabled
 end
 
 local function redraw()

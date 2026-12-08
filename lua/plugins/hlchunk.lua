@@ -1,5 +1,6 @@
 -- Indent guides and a highlighted frame around the current block.
--- Guide character: styles.indent. Options: plugin_options.hlchunk.
+-- Guide character: styles.indent. Options: plugin_options.hlchunk. hlchunk skips
+-- special buffers (dashboard, help, terminals, Oil…) by itself.
 return {
 	"shellRaining/hlchunk.nvim",
 	enabled = require("mivn.settings").plugin_enabled("hlchunk"),
@@ -46,23 +47,5 @@ return {
 		setup = vim.tbl_deep_extend("force", setup, options.setup or {})
 		require("hlchunk").setup(setup)
 
-		-- Exclude selected filetypes.
-		vim.api.nvim_create_autocmd("FileType", {
-			group = vim.api.nvim_create_augroup("MivnHlchunkFiletypes", { clear = true }),
-			pattern = {
-				"dashboard",
-				"alpha",
-				"snacks_dashboard",
-				"help",
-				"lazy",
-				"mason",
-				"terminal",
-			},
-			callback = function()
-				vim.b.hlchunk_chunk_disable = true
-				vim.b.hlchunk_indent_disable = true
-				vim.b.hlchunk_line_num_disable = true
-			end,
-		})
 	end,
 }

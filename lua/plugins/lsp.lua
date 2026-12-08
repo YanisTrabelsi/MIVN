@@ -1,5 +1,6 @@
--- Language servers via Mason + Neovim's vim.lsp.config/enable.
--- Server list and enable rules: lua/mivn/lsp.lua. Options: plugin_options.lsp.
+-- Language servers: Neovim's vim.lsp.config/enable, servers installed by Mason
+-- (in the background, see mivn/lsp.lua). nvim-lspconfig provides the default
+-- configuration of each server. Options: plugin_options.lsp.
 local settings = require("mivn.settings")
 
 return {
@@ -8,12 +9,8 @@ return {
 		enabled = settings.plugin_enabled("lsp"),
 		-- Before the first file is read, so its FileType event finds the servers enabled.
 		event = { "BufReadPre", "BufNewFile" },
-		cmd = { "Mason", "MasonInstall", "MasonUpdate", "LspInfo" },
-		dependencies = {
-			"williamboman/mason.nvim",
-			"williamboman/mason-lspconfig.nvim",
-			"hrsh7th/cmp-nvim-lsp",
-		},
+		cmd = "LspInfo",
+		dependencies = { "hrsh7th/cmp-nvim-lsp" },
 		config = function()
 			local lsp = require("mivn.lsp")
 			local options = settings.plugin_options("lsp")
@@ -21,9 +18,12 @@ return {
 			local function table_or_empty(value)
 				return type(value) == "table" and value or {}
 			end
-			require("mason").setup(vim.tbl_deep_extend("force", {
-				ui = { border = require("mivn.ui.style").border(), backdrop = 100, icons = { package_installed = "●", package_pending = "◐", package_uninstalled = "○" } },
-			}, table_or_empty(options.mason)))
+			-- Servers installed by Mason must be on PATH before the first one starts;
+			-- Mason itself loads later (installs, :Mason).
+			local mason_bin = (table_or_empty(options.mason).install_root_dir or vim.fn.stdpath("data") .. "/mason") .. "/bin"
+			if not vim.env.PATH:find(mason_bin, 1, true) then
+				vim.env.PATH = mason_bin .. (vim.fn.has("win32") == 1 and ";" or ":") .. vim.env.PATH
+			end
 			-- Every LSP float (hover, signature, …) gets the MIVN frame.
 			local open_floating_preview = vim.lsp.util.open_floating_preview
 			---@diagnostic disable-next-line: duplicate-set-field
@@ -34,26 +34,6 @@ return {
 				return open_floating_preview(contents, syntax, opts, ...)
 			end
 
-			local ensure_installed = {}
-			if type(options.ensure_installed) == "table" then
-				ensure_installed = vim.deepcopy(options.ensure_installed)
-			elseif options.ensure_installed ~= false then
-				for _, server in ipairs(lsp.servers) do
-					if lsp.can_install(server.name) then
-						ensure_installed[#ensure_installed + 1] = server.name
-					end
-				end
-			end
-			for name, server_options in pairs(user_servers) do
-				if not lsp.is_known(name) and type(server_options) == "table" and server_options.ensure_installed == true then
-					ensure_installed[#ensure_installed + 1] = name
-				end
-			end
-			require("mason-lspconfig").setup(vim.tbl_deep_extend("force", {
-				ensure_installed = ensure_installed,
-				automatic_enable = false,
-			}, table_or_empty(options.mason_lspconfig)))
-
 			local capabilities = vim.tbl_deep_extend("force",
 				require("cmp_nvim_lsp").default_capabilities(), table_or_empty(options.capabilities))
 			vim.lsp.config("*", { capabilities = capabilities })
@@ -61,6 +41,8 @@ return {
 			-- MIVN defaults per server; user options are merged on top.
 			local defaults = {
 				lua_ls = { settings = { Lua = { diagnostics = { globals = { "vim" } } } } },
+				-- clangd logs every request to stderr by default, which fills the LSP log.
+				clangd = { cmd = { "clangd", "--log=error" } },
 				asm_lsp = {
 					cmd = { vim.fn.exepath("asm-lsp") },
 					root_dir = function(bufnr, on_dir)
@@ -87,7 +69,20 @@ return {
 			end
 
 			lsp.apply(settings.current())
+			lsp.sync_installs(settings.current())
 			vim.g.mivn_lsp_ready = true
+		end,
+	},
+	{
+		-- Installs language servers (mivn/lsp.lua) and tools (debugpy); loaded on first use.
+		"williamboman/mason.nvim",
+		enabled = settings.plugin_enabled("lsp") or settings.plugin_enabled("python_debug"),
+		cmd = { "Mason", "MasonInstall", "MasonUninstall", "MasonUpdate", "MasonLog" },
+		opts = function()
+			local options = settings.plugin_options("lsp")
+			return vim.tbl_deep_extend("force", {
+				ui = { border = require("mivn.ui.style").border(), backdrop = 100, icons = { package_installed = "●", package_pending = "◐", package_uninstalled = "○" } },
+			}, type(options.mason) == "table" and options.mason or {})
 		end,
 	},
 }

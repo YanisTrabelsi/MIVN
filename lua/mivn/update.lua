@@ -342,6 +342,4 @@ function M.setup()
 	})
 end
 
-M._prompt = prompt -- for tests
-
 return M

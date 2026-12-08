@@ -128,7 +128,6 @@ return {
 			telescope.setup(setup)
 		end
 		apply()
-		require("mivn.theme").apply()
 		vim.api.nvim_create_autocmd("User", {
 			group = vim.api.nvim_create_augroup("MivnTelescopeStyle", { clear = true }),
 			pattern = "MivnSettingsReloaded",

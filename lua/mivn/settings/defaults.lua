@@ -45,6 +45,9 @@ return {
 	},
 	statusline = { file_name = "name", show_position = true },
 	languages = { assembly = true, c = true, cpp = true, python = true, bash = true, lua = true },
+	-- uninstall_disabled: a server whose languages are all off is removed from
+	-- Mason (and reinstalled when one is turned back on).
+	language_servers = { uninstall_disabled = false },
 	updates = { check = true, interval_hours = 24 },
 	plugins = {
 		catppuccin = true, dashboard = true, which_key = true, noice = true,
