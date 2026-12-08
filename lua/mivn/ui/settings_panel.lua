@@ -31,6 +31,12 @@ local text = {
 	adjust = { en = "adjust", fr = "ajuster" },
 	file = { en = "file", fr = "fichier" },
 	close = { en = "close", fr = "fermer" },
+	feedback = { en = "Report a bug or suggest a feature", fr = "Signaler un bug ou proposer une idée" },
+	feedback_help = {
+		en = "Pick a subject, write your message, and MIVN mails it to the maintainer.",
+		fr = "Choisis l'objet, écris ton message : MIVN l'envoie par mail au mainteneur.",
+	},
+	feedback_key = { en = "feedback", fr = "contact" },
 }
 
 -- Item types: bool, enum (values), number (min, max, step), color, string, action.
@@ -453,13 +459,27 @@ local function build(width, open)
 		end
 	end
 
+	-- Feedback: a standalone, highlighted row under the sections.
+	add({})
+	local feedback_hovered = #rows + 1 == state.hovered
+	local feedback_left = { { pad }, { feedback_hovered and "▸" or " ", "MivnPanelMarker" }, { " " } }
+	local feedback_col = #pad + #feedback_left[2][1] + 1
+	local feedback_label = " ✉  " .. tr(text.feedback) .. " "
+	table.insert(feedback_left, { feedback_label, "MivnPanelFeedback" })
+	local feedback_row = add(row_with_value(feedback_left, { { "m", "MivnPanelKey" } }), feedback_hovered and "MivnPanelHover" or nil)
+	rows[#rows + 1] = { row = feedback_row, col = feedback_col, feedback = true }
+
 	add({})
 	add({ { pad }, { string.rep("─", inner), "MivnPanelRule" } })
 	add({})
 	-- Fixed-height help area so the panel doesn't jump.
 	local current = rows[state.hovered]
 	local help_start = #lines
-	if current and current.item then
+	if current and current.feedback then
+		for _, line in ipairs(wrap(tr(text.feedback_help), inner)) do
+			add({ { pad }, { line, "MivnPanelLabel" } })
+		end
+	elseif current and current.item then
 		for _, line in ipairs(wrap(tr(current.item.help), inner)) do
 			add({ { pad }, { line, "MivnPanelLabel" } })
 		end
@@ -539,6 +559,12 @@ local function activate(direction)
 	if not row then
 		return
 	end
+	if row.feedback then
+		if direction ~= -1 then
+			M.feedback()
+		end
+		return
+	end
 	if not row.item then
 		if direction == -1 then
 			state.open = nil
@@ -557,7 +583,7 @@ local function activate(direction)
 end
 
 local function jump_section(step)
-	local current = view.rows[state.hovered] and view.rows[state.hovered].section or 1
+	local current = view.rows[state.hovered] and view.rows[state.hovered].section or #sections
 	local target = (current - 1 + step) % #sections + 1
 	for position, row in ipairs(view.rows) do
 		if row.section == target and not row.item then
@@ -578,7 +604,7 @@ local function geometry()
 end
 
 local function footer(width)
-	return float.hints({ { "j/k", tr(text.move) }, { "⏎", tr(text.change) }, { "h/l", tr(text.adjust) }, { "e", tr(text.file) }, { "q", tr(text.close) } }, width)
+	return float.hints({ { "j/k", tr(text.move) }, { "⏎", tr(text.change) }, { "h/l", tr(text.adjust) }, { "m", tr(text.feedback_key) }, { "e", tr(text.file) }, { "q", tr(text.close) } }, width)
 end
 
 local function map_keys(buf)
@@ -608,6 +634,7 @@ local function map_keys(buf)
 			toggle_section(index)
 		end, "section " .. index)
 	end
+	map("m", function() M.feedback() end, "report a bug / suggest a feature")
 	map("e", function()
 		M.close()
 		require("mivn.settings").open_file()
@@ -615,6 +642,11 @@ local function map_keys(buf)
 	for _, key in ipairs({ "q", "<Esc>" }) do
 		map(key, M.close, "close")
 	end
+end
+
+function M.feedback()
+	M.close()
+	vim.schedule(function() require("mivn.feedback").open() end)
 end
 
 function M.close()

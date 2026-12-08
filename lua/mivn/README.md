@@ -33,7 +33,8 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 | `options.lua` | Vim options, filetypes, undo directory, diagnostics; `apply()` re-applies `editor`/`diagnostics` live. Also the per-window look (`apply_window`): file windows get the `editor` options, terminals and special buffers their own, re-applied on `BufEnter`/`WinEnter`. |
 | `theme.lua` | Every highlight group, built from the palette; Catppuccin setup. Re-applied on `ColorScheme` and on settings reload; plugins never need to call it. |
 | `keymaps.lua` | Global keymaps and the arrow-key switch. |
-| `commands.lua` | `:MivnSettings`, `:MivnSettingsFile`, `:MivnSettingsReload`, `:MivnContributors`, `:MivnUpdate`. |
+| `commands.lua` | `:MivnSettings`, `:MivnSettingsFile`, `:MivnSettingsReload`, `:MivnContributors`, `:MivnUpdate`, `:MivnFeedback`. |
+| `feedback.lua` | `:MivnFeedback`: subject picker, message window, then sends it by mail to the maintainer through a Formspree form (`curl`, async; `M.form_id`). |
 | `update.lua` | Update check (background, `updates.*`) and install (stash, fast-forward, restore edits). |
 | `lsp.lua` | Known servers, language → server mapping, enable rules, and Mason installs/uninstalls (in the background, after startup). |
 | `key_history.lua` | Recent keys shown in the status line. |

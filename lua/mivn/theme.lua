@@ -360,6 +360,7 @@ function M.apply()
 	set("MivnPanelOn", { fg = palette.success, bold = true })
 	set("MivnPanelOff", { fg = palette.muted })
 	set("MivnPanelRestart", { fg = palette.warning })
+	set("MivnPanelFeedback", { fg = primary, bg = t.tint(primary, 0.85), bold = true })
 
 	-- ─── Python debugger (ui/debugger.lua) ──────────────────────────────────
 	set("MivnDebugNormal", { fg = palette.text, bg = float_background })

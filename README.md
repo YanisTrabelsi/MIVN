@@ -74,6 +74,8 @@ MIVN looks for a new version in the background, at most once a day. When there i
 
 Run `:MivnUpdate` to check right away. To turn the check off or change its interval, go to the settings panel → **Advanced**, or set `updates` in `user_config.lua`.
 
+Found a bug or have an idea? Open the settings panel and choose **Report a bug or suggest a feature** (key `m`): pick a subject, write your message, and MIVN mails it to the maintainer (needs `curl` and internet).
+
 Your work is safe during an update:
 
 - **Your settings are never touched**: `user_config.lua` is yours and is not part of the repository, so an update cannot change it (it is still copied to `~/.local/state/nvim/mivn/backups/` first).
@@ -303,6 +305,7 @@ Each plugin can be turned off in settings → Plugins (or `plugins` in `user_con
 | `:MivnSettingsReload` | reload the settings file |
 | `:MivnUpdate` | look for a new MIVN version now |
 | `:MivnContributors` | contributors leaderboard |
+| `:MivnFeedback` | pick a subject (bug, feature, …), write a message, send it by mail to the maintainer (also in the settings panel: **Report a bug or suggest a feature**, key `m`) |
 | `:Lazy` / `:Mason` | plugins / installed tools |
 
 ## Troubleshooting

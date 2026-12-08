@@ -10,6 +10,7 @@ function M.setup()
 	command("MivnSettingsFile", function() require("mivn.settings").open_file() end, "Edit user_config.lua directly")
 	command("MivnContributors", function() require("mivn.ui.leaderboard").toggle() end, "Show the MIVN contributors leaderboard")
 	command("MivnUpdate", function() require("mivn.update").check({ manual = true }) end, "Look for a new MIVN version now")
+	command("MivnFeedback", function() require("mivn.feedback").open() end, "Report a bug or suggest a feature by mail")
 end
 
 return M
