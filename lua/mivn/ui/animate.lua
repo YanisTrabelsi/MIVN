@@ -164,15 +164,68 @@ function M.can_fade()
 end
 
 -- ─── Window border glow ─────────────────────────────────────────────────────
+
+-- Glow step `step` of a window whose usual 'winhighlight' is `value`: from the
+-- bright MivnGlow1 to that window's own border color (MivnGlow1..6 lead to MIVN's
+-- frame color; other borders, Noice's dim one for instance, get their own steps,
+-- made once per color), so the last step meets the real border without a jump.
+local glow_groups = {}
+-- A group's own colors, links followed by hand: { link = false } resolves through
+-- the current window's 'winhighlight', which may be the glow itself.
+local function colors_of(name)
+	local seen = {}
+	local hl = vim.api.nvim_get_hl(0, { name = name })
+	while hl.link and not seen[hl.link] do
+		seen[hl.link] = true
+		hl = vim.api.nvim_get_hl(0, { name = hl.link })
+	end
+	return hl
+end
+-- Built from the theme's colors: rebuilt after a color scheme or settings change.
+local glow_augroup = vim.api.nvim_create_augroup("MivnGlowGroups", { clear = true })
+local function reset_glow_groups()
+	glow_groups = {}
+end
+vim.api.nvim_create_autocmd("ColorScheme", { group = glow_augroup, callback = reset_glow_groups })
+vim.api.nvim_create_autocmd("User", { group = glow_augroup, pattern = "MivnSettingsReloaded", callback = reset_glow_groups })
+local function glow_group(value, step)
+	local border = value:match("FloatBorder:([^,]+)") or "FloatBorder"
+	local target = colors_of(border)
+	local frame = colors_of("MivnGlow6")
+	if not target.fg or target.fg == frame.fg then
+		return "MivnGlow" .. step
+	end
+	local key = string.format("%06x_%s", target.fg, target.bg and string.format("%06x", target.bg) or "none")
+	if not glow_groups[key] then
+		local bright = colors_of("MivnGlow1")
+		local from = string.format("#%06x", bright.fg or target.fg)
+		local to = string.format("#%06x", target.fg)
+		for index = 1, 6 do
+			vim.api.nvim_set_hl(0, "MivnGlowTo" .. key .. "_" .. index, {
+				fg = M.mix(from, to, (index - 1) / 5), bg = target.bg or bright.bg,
+			})
+		end
+		glow_groups[key] = true
+	end
+	return "MivnGlowTo" .. key .. "_" .. step
+end
 -- The border of `win` lights up and cools down to its own color: only that
--- window's 'winhighlight' changes (MivnGlow1..6, then its usual border group).
+-- window's 'winhighlight' changes (bright, then down to its usual border group).
 -- If the window's owner sets 'winhighlight' meanwhile (plugins often do right
 -- after opening), its new value is adopted and restored at the end.
+local glowing = {} -- win → the glow running on it: { original = …, cancel = fn }
+
 function M.glow(win, duration)
 	if not vim.api.nvim_win_is_valid(win) or not M.on() then
 		return
 	end
 	local original = vim.wo[win].winhighlight
+	-- A glow already running there: this one takes over from it, with the
+	-- window's real value (not the previous glow's border) as the one to restore.
+	if glowing[win] then
+		original = glowing[win].original()
+		glowing[win].cancel()
+	end
 	local function with(group)
 		local entries = vim.tbl_filter(function(entry)
 			return entry ~= "" and not entry:match("^FloatBorder:")
@@ -181,8 +234,19 @@ function M.glow(win, duration)
 		return table.concat(entries, ",")
 	end
 	local shown
+	-- The owner's new value becomes the one to restore. Some owners (Noice) build
+	-- it from the current one and so carry our glow border over: put the real
+	-- border back in its place, or the glow would be "restored" and stay lit.
+	local function adopt(value)
+		local border = original:match("FloatBorder:([^,]*)")
+		if value:match("FloatBorder:MivnGlow[%w_]*") then
+			value = value:gsub("FloatBorder:MivnGlow[%w_]*", border and ("FloatBorder:" .. border) or "")
+				:gsub(",,", ","):gsub("^,", ""):gsub(",$", "")
+		end
+		original, shown = value, nil
+	end
 	local function show(step)
-		local value = with("MivnGlow" .. step)
+		local value = with(glow_group(original, step))
 		if value ~= shown then
 			vim.wo[win].winhighlight = value
 			shown = value
@@ -196,31 +260,54 @@ function M.glow(win, duration)
 		pattern = "winhighlight",
 		callback = function()
 			if vim.api.nvim_win_is_valid(win) and vim.wo[win].winhighlight ~= shown then
-				original, shown = vim.wo[win].winhighlight, nil
+				adopt(vim.wo[win].winhighlight)
 				show(step)
 			end
 		end,
 	})
+	local entry
 	local function unwatch()
 		pcall(vim.api.nvim_del_autocmd, watcher)
+		if glowing[win] == entry then
+			glowing[win] = nil
+		end
 	end
-	return M.run(duration or math.max(M.duration() * 2.2, 300), function(p)
+	local function frame(p)
 		if not vim.api.nvim_win_is_valid(win) then
-			unwatch()
 			error("gone")
 		end
 		local current = vim.wo[win].winhighlight
 		if current ~= shown then
-			original, shown = current, nil -- the owner changed it: adopt
+			adopt(current) -- the owner changed it
 		end
 		step = math.min(math.floor(p * 6) + 1, 6)
 		show(step)
+	end
+	local handle = M.run(duration or math.max(M.duration() * 2.2, 300), function(p)
+		local ok, err = pcall(frame, p)
+		if not ok then
+			-- run() skips done on an error: clean up here, border back to normal.
+			unwatch()
+			if vim.api.nvim_win_is_valid(win) and vim.wo[win].winhighlight == shown then
+				vim.wo[win].winhighlight = original
+			end
+			error(err, 0)
+		end
 	end, function()
 		unwatch()
 		if vim.api.nvim_win_is_valid(win) and vim.wo[win].winhighlight == shown then
 			vim.wo[win].winhighlight = original
 		end
 	end, M.ease.in_out)
+	entry = {
+		original = function() return original end,
+		cancel = function()
+			unwatch()
+			handle:stop()
+		end,
+	}
+	glowing[win] = entry
+	return handle
 end
 
 return M

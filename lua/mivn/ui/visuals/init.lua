@@ -2,9 +2,11 @@
 -- user_config.lua (settings → Effects). Settings are read at event time, so a
 -- switch applies at once. Colors: "Visual effects" in theme.lua.
 --   mode_colors             current line number / cursor line follow the mode color
---   dim_inactive            other file windows darker (winhighlight NormalNC:MivnDim),
+--   dim_inactive            other file windows step back, their code untouched: quiet
+--                           number column (statuscolumn.lua, M.dimmed) and, on a
+--                           solid background, a slightly darker one (NormalNC:MivnDim);
 --                           only while you are in a file window: a terminal, a
---                           float or a panel never darkens the rest
+--                           float or a panel never dims the rest
 --   cursorline_active_only  cursor line only in the current window
 --   cursor_word             other uses of the word under the cursor underlined
 --   trailing_whitespace     spaces at the end of lines in grey (off by default; drawn
@@ -79,10 +81,13 @@ local function paint_mode(instant)
 	if glow_run then
 		glow_run:stop()
 	end
+	-- Starts bright (70 % white) and fades evenly, so the whole fade is visible
+	-- next to the pill's own color change.
+	local steps = require("mivn.theme").MODE_GLOW_STEPS
 	M.mode_glow = 1
-	glow_run = animate.run(math.max(animate.duration() * 1.8, 260), function(p)
-		local step = math.min(math.floor(p * 5) + 1, 5)
-		local next_glow = step <= 4 and step or nil
+	glow_run = animate.run(math.max(animate.duration() * 2.5, 360), function(p)
+		local step = math.min(math.floor(p * (steps + 1)) + 1, steps + 1)
+		local next_glow = step <= steps and step or nil
 		if next_glow ~= M.mode_glow then
 			M.mode_glow = next_glow
 			vim.cmd.redrawstatus()
@@ -90,7 +95,7 @@ local function paint_mode(instant)
 	end, function()
 		M.mode_glow = nil
 		vim.cmd.redrawstatus()
-	end, animate.ease.out)
+	end, animate.ease.linear)
 end
 
 -- ─── Jump flash ─────────────────────────────────────────────────────────────
@@ -131,6 +136,8 @@ end
 local DIM = "NormalNC:MivnDim"
 
 local function set_dim(win, on)
+	-- Read by the number column on every line it draws: a plain table, not w: vars.
+	require("mivn.ui.statuscolumn").dimmed[win] = on or nil
 	local entries = vim.tbl_filter(function(entry)
 		return entry ~= "" and entry ~= DIM
 	end, vim.split(vim.wo[win].winhighlight, ",", { plain = true }))
@@ -195,7 +202,10 @@ function M.refresh_window(win)
 	end
 	local v = visuals()
 	local file = M.is_file_window(win)
-	set_dim(win, file and v.dim_inactive and M.is_file_window(api.nvim_get_current_win()))
+	-- Only the windows you are not in: setting winhighlight on a change of focus
+	-- also redraws their number column.
+	local current = api.nvim_get_current_win()
+	set_dim(win, file and v.dim_inactive and win ~= current and M.is_file_window(current))
 	-- Windows that still carry the match of older MIVN versions.
 	if vim.w[win].mivn_trailing then
 		pcall(vim.fn.matchdelete, vim.w[win].mivn_trailing, win)
@@ -242,8 +252,7 @@ end
 -- ─── Yank fade ──────────────────────────────────────────────────────────────
 
 local yank_ns = api.nvim_create_namespace("mivn_yank_fade")
-local yank_timer
-local frames = { 1, 1, 1, 1, 2, 3, 4, 5, 6 }
+local yank_run, yank_clear
 
 -- Called on TextYankPost (autocmds/editing.lua) when editor.highlight_yank is on.
 function M.yank()
@@ -258,23 +267,30 @@ function M.yank()
 	end
 	local start, finish = { first[1] - 1, first[2] }, { last[1] - 1, last[2] }
 	local opts = { regtype = event.regtype, inclusive = event.inclusive ~= false, priority = 250 }
-	yank_timer = yank_timer or assert(vim.uv.new_timer())
-	local timer = yank_timer
-	timer:stop()
-	local frame = 0
-	timer:start(0, 45, vim.schedule_wrap(function()
-		frame = frame + 1
+	local animate = require("mivn.ui.animate")
+	if yank_run then
+		yank_run:stop() -- done is skipped then: clear the previous copy's highlight
+		yank_clear()
+	end
+	-- Holds the bright step for the first 45 %, then fades out (≈ 2.2 × duration).
+	local shown
+	local function clear()
+		if api.nvim_buf_is_valid(buf) then
+			api.nvim_buf_clear_namespace(buf, yank_ns, 0, -1)
+		end
+	end
+	yank_run = animate.run(math.max(animate.duration() * 2.2, 250), function(p)
 		if not api.nvim_buf_is_valid(buf) then
-			timer:stop()
-			return
+			error("gone")
 		end
-		api.nvim_buf_clear_namespace(buf, yank_ns, 0, -1)
-		if frame > #frames then
-			timer:stop()
-			return
+		local step = p < 0.45 and 1 or math.min(2 + math.floor((p - 0.45) / 0.55 * 5), 6)
+		if step ~= shown then
+			shown = step
+			clear()
+			pcall(vim.hl.range, buf, yank_ns, "MivnYankFade" .. step, start, finish, opts)
 		end
-		pcall(vim.hl.range, buf, yank_ns, "MivnYankFade" .. frames[frame], start, finish, opts)
-	end))
+	end, clear, animate.ease.linear)
+	yank_clear = clear
 end
 
 -- ─── Setup ──────────────────────────────────────────────────────────────────
@@ -298,7 +314,19 @@ function M.setup()
 		vim.schedule(function() paint_mode(true) end)
 	end })
 	api.nvim_create_autocmd("CursorMoved", { group = group, callback = check_jump })
-	api.nvim_create_autocmd("WinClosed", { group = group, callback = function(event) last_position[tonumber(event.match)] = nil end })
+	-- Where each window starts: the first jump in it flashes too, and opening a
+	-- file (:e, a picker) is not a jump from the previous file's position.
+	api.nvim_create_autocmd({ "BufWinEnter", "WinEnter" }, { group = group, callback = function()
+		local win = api.nvim_get_current_win()
+		last_position[win] = { api.nvim_get_current_buf(), api.nvim_win_get_cursor(win)[1] }
+	end })
+	api.nvim_create_autocmd("WinClosed", { group = group, callback = function(event)
+		local win = tonumber(event.match)
+		if win then
+			last_position[win] = nil
+			require("mivn.ui.statuscolumn").dimmed[win] = nil
+		end
+	end })
 	-- Dimming depends on the current window: refresh every window of the tab.
 	api.nvim_create_autocmd({ "WinEnter", "BufEnter", "BufWinEnter", "WinNew", "TermOpen" }, {
 		group = group,

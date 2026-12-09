@@ -202,17 +202,25 @@ local function focus_sweep()
 end
 
 -- ─── Typing glow ────────────────────────────────────────────────────────────
--- Each typed character lights up and cools down in ~300 ms. Only characters
+-- Each typed character lights up and cools down (≈ 1.7 × duration, 300 ms by default). Only characters
 -- you type (not Backspace, not completion, not pastes).
 
 local glow_ns = api.nvim_create_namespace("mivn_motion_glow")
 local glows = {} -- { buf, id, born }
 local glow_loop
-local typed = false
-local LIFE, STEPS = 300, 6
+-- Characters typed since the last change: one or two = a key you pressed (two: an
+-- auto-pair like "()"); more = an insertion (<C-a>, a long mapping): no glow then.
+-- Pastes (nvim_paste) type nothing; <C-r> (a register) is flagged by its key.
+local typed = 0
+local from_register = false
+local STEPS = 6
+local function life() -- ≈ 300 ms with the default duration (180 ms)
+	return math.max(animate().duration() * 1.7, 120)
+end
 
 local function glow_step()
 	local now = vim.uv.now()
+	local LIFE = life()
 	local alive = {}
 	for _, glow in ipairs(glows) do
 		local age = (now - glow.born) / LIFE
@@ -240,10 +248,11 @@ local function glow_step()
 end
 
 local function typing_glow()
-	if not typed then
+	local count, register = typed, from_register
+	typed, from_register = 0, false
+	if count == 0 or count > 2 or register then
 		return
 	end
-	typed = false
 	if not animate().on("typing_glow") or vim.bo.buftype ~= "" or vim.fn.pumvisible() == 1 then
 		return
 	end
@@ -315,11 +324,19 @@ local function search_pulse()
 		if not api.nvim_buf_is_valid(buf) then
 			error("gone")
 		end
-		-- Two beats that fade: bright → soft → bright → gone.
+		-- Two beats that fade, from and back to the match's own color: brighter →
+		-- base → a little brighter → base.
 		local wave = (1 - math.cos(p * 4 * math.pi)) / 2 * (1 - p)
-		local step = math.max(math.min(8 - math.floor(wave * 16), 8), 1)
+		local step = math.min(math.floor(wave * 8 + 0.5), 6)
+		if step == 0 then
+			if mark then
+				api.nvim_buf_del_extmark(buf, pulse_ns, mark)
+				mark = nil
+			end
+			return
+		end
 		mark = api.nvim_buf_set_extmark(buf, pulse_ns, row - 1, col, {
-			id = mark, end_col = found[3], hl_group = "MivnFlash" .. step, priority = 200,
+			id = mark, end_col = found[3], hl_group = "MivnPulse" .. step, priority = 200,
 		})
 	end, function()
 		pcall(api.nvim_buf_clear_namespace, buf, pulse_ns, 0, -1)
@@ -337,10 +354,13 @@ function M.setup(group)
 		end,
 	})
 	api.nvim_create_autocmd("WinEnter", { group = group, callback = function() vim.schedule(focus_sweep) end })
-	api.nvim_create_autocmd("InsertCharPre", { group = group, callback = function() typed = true end })
+	api.nvim_create_autocmd("InsertCharPre", { group = group, callback = function() typed = typed + 1 end })
 	api.nvim_create_autocmd("TextChangedI", { group = group, callback = typing_glow })
-	api.nvim_create_autocmd("TextChangedP", { group = group, callback = function() typed = false end })
-	api.nvim_create_autocmd("InsertLeave", { group = group, callback = clear_glows })
+	api.nvim_create_autocmd("TextChangedP", { group = group, callback = function() typed = 0 end })
+	api.nvim_create_autocmd("InsertLeave", { group = group, callback = function()
+		typed, from_register = 0, false
+		clear_glows()
+	end })
 	api.nvim_create_autocmd("CursorMoved", { group = group, callback = search_pulse })
 	api.nvim_create_autocmd("CmdlineLeave", {
 		group = group,
@@ -352,8 +372,14 @@ function M.setup(group)
 		end,
 	})
 	vim.on_key(function(_, key)
-		if key ~= "" and search_keys[key] and api.nvim_get_mode().mode == "n" then
+		if key == "" then
+			return
+		end
+		local mode = api.nvim_get_mode().mode
+		if search_keys[key] and mode == "n" then
 			pulse_pending = true
+		elseif key == "\18" and mode:sub(1, 1) == "i" then
+			from_register = true -- <C-r>: the register's text is inserted, not typed
 		end
 	end, api.nvim_create_namespace("mivn_motion_keys"))
 	api.nvim_create_autocmd("BufWritePost", {

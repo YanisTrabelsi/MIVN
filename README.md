@@ -109,14 +109,14 @@ Open the panel with `Space` `o` `s`, `s` on the start screen, or `:MivnSettings`
 | In the panel | Key |
 |---|---|
 | Move | `j` / `k` (`Tab` jumps to the next section) |
-| Open a section | `Enter`, or its number `1`–`9` |
+| Open a section | `Enter`, or its key: `1`–`9`, then `a`, `b`, `c` |
 | Change a value | `Enter` (toggle, next choice, or type a value), `h` / `l` to step |
 | Open the settings file | `e` |
 | Close | `q` |
 
-The panel has twelve sections (keys `1`–`9` jump to the first nine):
+The panel has twelve sections (keys `1`–`9`, then `a`, `b`, `c`):
 
-| # | Section | What you set there |
+| Key | Section | What you set there |
 |---|---|---|
 | 1 | Appearance | Catppuccin flavour, transparency, cursor line, the 11 palette colors |
 | 2 | Styles | the look of each part (see [Look and styles](#look-and-styles)) |
@@ -127,9 +127,9 @@ The panel has twelve sections (keys `1`–`9` jump to the first nine):
 | 7 | Editing | auto-save, length of the key history, arrow keys |
 | 8 | Editor | wrap, scrolling, tabs, clipboard, mouse, search, splits, undo, spell check, inlay hints, delays, yank flash… |
 | 9 | Diagnostics | how errors are shown in the code |
-| 10 | Languages | which language servers run; "Uninstall when off" also removes a disabled language's server from Mason (reinstalled when turned back on) |
-| 11 | Plugins | turn each plugin on or off (restart needed) |
-| 12 | Advanced | updates, opening the settings file |
+| a | Languages | which language servers run; "Uninstall when off" also removes a disabled language's server from Mason (reinstalled when turned back on) |
+| b | Plugins | turn each plugin on or off (restart needed) |
+| c | Advanced | updates, opening the settings file |
 
 - **Changes apply at once.** Plugin switches and a few styles need a restart, and the panel says so.
 - **One file holds everything.** It is `lua/mivn/user_config.lua`, created on the first start from [the template](lua/mivn/settings/user_config_template.lua), commented section by section, and the panel writes into it without touching your comments. Plugin options (Telescope layout, LSP servers, formatters…) are set only in this file: open it with `e` in the panel or `:MivnSettingsFile`.
@@ -191,13 +191,13 @@ They follow a few rules so they never get in the way: text is readable and usabl
 | `lsp_spinner` | spinner and progress in the status line while a language server works |
 | `plugin_toggleterm` | floating terminal: its frame deploys horizontally from its center (~170 ms) while the title decodes ("matrix" letters), and folds back to it when hidden; the terminal itself is never resized and you can type at once |
 | `plugin_oil` | floating explorer: frame glow, the title decodes on each folder, a scan line runs down each listing |
-| `plugin_which_key` | the key popup deploys horizontally from its center in ~110 ms, its text staying still; keys answer at once |
+| `plugin_which_key` | the key popup deploys horizontally from its center in ~125 ms, its text staying still; keys answer at once |
 | `plugin_telescope` | the picker opens from its center: the preview slides out from behind the search block, which stays in front (~180 ms); nothing is resized and you can type at once |
 | `plugin_noice` | the command line's frame lights up briefly |
 | `plugin_lazy` | Lazy and Mason windows: frame glow and title decode |
 | `plugin_hlchunk` | the frame around the current block draws itself (restart needed) |
 
-"Turn all on" / "Turn all off" at the bottom of the section switch them together.
+"Turn all on" / "Turn all off" at the bottom of the section switch them together, window opening, copy fade and animated scroll included (on brings window opening back to `grow` only if it was `off`).
 
 The panel also groups `visuals.yank_fade` and `editor.animated_scroll` there.
 
@@ -212,7 +212,7 @@ Every element below is on by default (except `trailing_whitespace`) and has its 
 | Window bar | `winbar` file name in a pill at the top of each window · `winbar_path` folders before it · `winbar_diagnostics` error counts on the right |
 | Number column | `git_signs` ▎ added / changed, ▁ removed · `number_gradient` relative numbers fade · `number_pill` current number in a pill · `number_rule` thin line after the numbers · `fold_icons` ▸ ▾. Also `editor.line_numbers` (off: no numbers at all, relative ones included, and no room kept), `editor.relative_numbers`, `diagnostics.signs` |
 | Text area | `indent_guides` and `block_frame` (hlchunk plugin) · `scrollbar` on the right while you scroll, with errors and warnings marked. Also `editor.cursorline`, `editor.color_column`, `editor.show_invisibles` |
-| Editor | `mode_colors` line number and cursor line in the mode color · `dim_inactive` other file windows darker (only while you are in a file window) · `cursorline_active_only` · `cursor_word` other uses of the word underlined · `yank_fade` copied text fades out · `selection_hint` "12 lines" pill in Visual mode · `color_preview` #RRGGBB in its own color · `trailing_whitespace` softly highlighted |
+| Editor | `mode_colors` line number and cursor line in the mode color · `dim_inactive` other file windows step back: grey line numbers and, on a solid background, a slightly darker one; their code keeps its colors (only while you are in a file window) · `cursorline_active_only` · `cursor_word` other uses of the word underlined · `yank_fade` copied text fades out · `selection_hint` "12 lines" pill in Visual mode · `color_preview` #RRGGBB in its own color · `trailing_whitespace` softly highlighted |
 | MIVN windows | `panel_frames` colored frame · `title_brand` MIVN chip in titles · `key_pills` keys as pills · `menu_icons` colored icons |
 
 ## Keys
@@ -324,7 +324,7 @@ In the panel: `Enter` / `l` / `h` open and fold, `s` edits a value, `y` copies i
 
 ## Plugins
 
-Each plugin can be turned off in settings → Plugins (or `plugins` in `user_config.lua`). Most load only when first needed.
+Each plugin can be turned off in settings → Plugins (or `plugins` in `user_config.lua`). Most load only when first needed. A disabled plugin stays downloaded unless **Uninstall when off** is on (`plugin_install.uninstall_disabled`): its files are then deleted after startup, and it is downloaded again at the next start once turned back on.
 
 | Switch | Plugin | Role |
 |---|---|---|

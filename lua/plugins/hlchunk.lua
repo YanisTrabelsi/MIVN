@@ -57,7 +57,8 @@ return {
 		local function apply()
 			local visuals = require("mivn.settings").current().visuals
 			for command, shown in pairs({ Chunk = visuals.block_frame, LineNum = visuals.block_frame, Indent = visuals.indent_guides }) do
-				pcall(vim.cmd, (shown and "EnableHL" or "DisableHL") .. command)
+				local name = (shown and "EnableHL" or "DisableHL") .. command
+				pcall(function() vim.cmd(name) end)
 			end
 		end
 		apply()
@@ -66,6 +67,5 @@ return {
 			pattern = "MivnSettingsReloaded",
 			callback = apply,
 		})
-
 	end,
 }

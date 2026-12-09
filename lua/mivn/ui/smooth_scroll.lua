@@ -1,9 +1,9 @@
 -- Animated <C-d> / <C-u> / <C-f> / <C-b> (editor.animated_scroll). The view and the
 -- cursor move together a few lines per frame, so the jump reads as motion. With a
--- count, or when turned off, the native keys are used unchanged.
+-- count, or when turned off (or all animations are), the native keys are used unchanged.
 local M = {}
 
-local duration_ms, max_frames = 140, 14
+local max_frames = 14
 local timer
 local mapped = false
 
@@ -52,6 +52,8 @@ local function scroll(direction, lines)
 			pcall(vim.api.nvim_win_set_cursor, win, { target, vim.api.nvim_win_get_cursor(win)[2] })
 		end
 	end
+	-- ≈ 0.8 × animations.duration_ms (140 ms by default).
+	local duration_ms = math.max(require("mivn.ui.animate").duration() * 0.8, 60)
 	timer:start(0, math.floor(duration_ms / frames), function() vim.schedule(step) end)
 end
 
@@ -63,7 +65,9 @@ local keys = {
 }
 
 function M.apply()
-	local enabled = require("mivn.settings").current().editor.animated_scroll
+	-- An animation: off with the master switch (animations.enabled) too.
+	local config = require("mivn.settings").current()
+	local enabled = config.editor.animated_scroll and config.animations.enabled
 	if enabled == mapped then
 		return
 	end

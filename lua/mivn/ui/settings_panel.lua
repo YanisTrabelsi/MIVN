@@ -69,8 +69,8 @@ local function all_animations(value)
 	return {
 		kind = "action",
 		label = value and { en = "Turn all on", fr = "Tout activer" } or { en = "Turn all off (calmer)", fr = "Tout désactiver (plus calme)" },
-		help = value and { en = "Every animation on, master switch included.", fr = "Active toutes les animations, interrupteur général compris." }
-			or { en = "Every animation off (the master switch stays as it is).", fr = "Désactive chaque animation (l'interrupteur général reste tel quel)." },
+		help = value and { en = "Every animation on, master switch included (window opening: back to grow if it was off).", fr = "Active toutes les animations, interrupteur général compris (ouverture des fenêtres : grow si elle était sur off)." }
+			or { en = "Every animation off, window opening included (the master switch stays as it is).", fr = "Désactive chaque animation, ouverture des fenêtres comprise (l'interrupteur général reste tel quel)." },
 		run = function()
 			local settings = require("mivn.settings")
 			if value and not settings.current().animations.enabled then
@@ -79,6 +79,19 @@ local function all_animations(value)
 			for _, key in ipairs(ANIMATIONS) do
 				if settings.current().animations[key] ~= value then
 					settings.set({ "animations", key }, value)
+				end
+			end
+			-- Window opening is a choice: off, or back to grow (a chosen style is kept).
+			local opening = settings.current().animations.window_open
+			if not value and opening ~= "off" then
+				settings.set({ "animations", "window_open" }, "off")
+			elseif value and opening == "off" then
+				settings.set({ "animations", "window_open" }, "grow")
+			end
+			-- Also in this section, stored elsewhere: copy fade and animated scroll.
+			for _, path in ipairs({ { "visuals", "yank_fade" }, { "editor", "animated_scroll" } }) do
+				if settings.current()[path[1]][path[2]] ~= value then
+					settings.set(path, value)
 				end
 			end
 			vim.schedule(function() if M.refresh then M.refresh() end end)
@@ -103,6 +116,13 @@ local function all_visuals(keys, value)
 			vim.schedule(function() if M.refresh then M.refresh() end end)
 		end,
 	}
+end
+
+-- One key per section, so opening one never waits for a second key: 1–9, then
+-- letters the panel does not use for anything else.
+local SECTION_LETTERS = { "a", "b", "c", "d", "f", "i", "n", "o", "p", "r", "s", "t", "u", "v", "w", "x", "y", "z" }
+local function section_key(index)
+	return index <= 9 and tostring(index) or SECTION_LETTERS[index - 9]
 end
 
 -- A group title inside a section: not selectable, no value.
@@ -238,7 +258,7 @@ local sections = {
 		summary = { en = "editor and window effects", fr = "effets de l'éditeur et des fenêtres" },
 		items = {
 			visual("mode_colors", { en = "Mode colors", fr = "Couleurs du mode" }, { en = "Current line number and cursor line take the mode color.", fr = "Le numéro et la ligne du curseur prennent la couleur du mode." }),
-			visual("dim_inactive", { en = "Dim other windows", fr = "Assombrir les autres fenêtres" }, { en = "Windows you are not in are slightly darker.", fr = "Les fenêtres inactives sont un peu plus sombres." }),
+			visual("dim_inactive", { en = "Dim other windows", fr = "Assombrir les autres fenêtres" }, { en = "Windows you are not in step back: grey line numbers and, on a solid background, a slightly darker one. Their code keeps its colors, easy to read.", fr = "Les fenêtres inactives passent au second plan : numéros de ligne gris et, sur fond opaque, un fond un peu plus sombre. Leur code garde ses couleurs, facile à lire." }),
 			visual("cursorline_active_only", { en = "Cursor line: active window", fr = "Ligne du curseur : fenêtre active" }, { en = "Cursor line only in the window you are in.", fr = "Ligne du curseur seulement dans la fenêtre active." }),
 			visual("cursor_word", { en = "Word under cursor", fr = "Mot sous le curseur" }, { en = "Other uses of the word under the cursor are underlined.", fr = "Les autres occurrences du mot sous le curseur sont soulignées." }),
 			visual("yank_fade", { en = "Copy fade", fr = "Fondu de copie" }, { en = "Copied text fades out instead of blinking.", fr = "Le texte copié s'estompe au lieu de clignoter." }),
@@ -261,7 +281,7 @@ local sections = {
 			bool({ "animations", "enabled" }, { en = "Animations", fr = "Animations" },
 				{ en = "Master switch for every animation outside the dashboard (it has its own).", fr = "Interrupteur général de toutes les animations hors dashboard (il a les siennes)." }),
 			enum({ "animations", "window_open" }, { en = "Window opening", fr = "Ouverture des fenêtres" },
-				{ en = "MIVN windows: grow (unfold around the middle), fade (opaque popups; else grow), slide or off. Text never moves while opening.", fr = "Fenêtres MIVN : grow (se déplie autour du milieu), fade (fenêtres opaques ; sinon grow), slide ou off. Le texte ne bouge pas pendant l'ouverture." }),
+				{ en = "MIVN windows: grow (unfold around the middle), fade (opaque popups; else grow), slide (rise into place) or off. The text never scrolls inside the window while it opens.", fr = "Fenêtres MIVN : grow (se déplie autour du milieu), fade (fenêtres opaques ; sinon grow), slide (monte en place) ou off. Le texte ne défile jamais dans la fenêtre pendant l'ouverture." }),
 			{ kind = "number", path = { "animations", "duration_ms" }, min = 60, max = 800, step = 20, unit = "ms",
 				label = { en = "Duration", fr = "Durée" }, help = { en = "Length of each transition.", fr = "Durée de chaque transition." } },
 			{ kind = "number", path = { "animations", "fps" }, min = 20, max = 120, step = 10, unit = "fps",
@@ -297,7 +317,7 @@ local sections = {
 			bool({ "animations", "plugin_oil" }, { en = "Oil explorer", fr = "Explorateur Oil" },
 				{ en = "Floating explorer: its frame lights up, the title decodes on each folder, a scan line runs down each listing.", fr = "Explorateur flottant : le cadre s'illumine, le titre se déchiffre à chaque dossier, un balayage parcourt chaque liste." }),
 			bool({ "animations", "plugin_which_key" }, { en = "which-key", fr = "which-key" },
-				{ en = "Key popup deploys horizontally from its center, fast (~110 ms); its text stays still. Keys answer at once.", fr = "La fenêtre des raccourcis se déploie horizontalement depuis son centre, rapidement (~110 ms) ; son texte ne bouge pas. Les touches répondent immédiatement." }),
+				{ en = "Key popup deploys horizontally from its center, fast (~125 ms); its text stays still. Keys answer at once.", fr = "La fenêtre des raccourcis se déploie horizontalement depuis son centre, rapidement (~125 ms) ; son texte ne bouge pas. Les touches répondent immédiatement." }),
 			bool({ "animations", "plugin_telescope" }, { en = "Telescope", fr = "Telescope" },
 				{ en = "The picker opens from its center: the preview slides out from behind the search block, which stays in front (~180 ms). Nothing is resized; you can type at once.", fr = "La recherche s'ouvre depuis son centre : l'aperçu sort de derrière le bloc de recherche, qui reste devant (~180 ms). Rien n'est redimensionné ; on peut taper tout de suite." }),
 			bool({ "animations", "plugin_noice" }, { en = "Command line", fr = "Ligne de commande" },
@@ -458,6 +478,9 @@ local sections = {
 			plugin("conform", { en = "Format Python with Ruff on save.", fr = "Formate Python avec Ruff à l'enregistrement." }),
 			plugin("lint", { en = "Python warnings with Flake8.", fr = "Avertissements Python avec Flake8." }),
 			plugin("python_debug", { en = "Python debugger (<Space>dd).", fr = "Débogueur Python (<Espace>dd)." }),
+			bool({ "plugin_install", "uninstall_disabled" }, { en = "Uninstall when off", fr = "Désinstaller si désactivé" },
+				{ en = "Deletes the files of disabled plugins (frees disk space); a plugin turned back on is reinstalled at the next start (needs internet).",
+					fr = "Supprime les fichiers des extensions désactivées (libère de la place) ; une extension réactivée est réinstallée au prochain démarrage (connexion nécessaire)." }),
 		},
 	},
 	{
@@ -666,8 +689,8 @@ local function build(width, open)
 		local hovered = #rows + 1 == state.hovered
 		local is_open = open == section_index
 		local left = {
-			{ pad }, { hovered and "▌" or " ", "MivnPanelMarker" }, { section_index < 10 and "  " or " " },
-			{ " " .. section_index .. " ", hovered and "MivnPanelKeyActive" or "MivnPanelKey" }, { "  " },
+			{ pad }, { hovered and "▌" or " ", "MivnPanelMarker" }, { "  " },
+			{ " " .. section_key(section_index) .. " ", hovered and "MivnPanelKeyActive" or "MivnPanelKey" }, { "  " },
 		}
 		if require("mivn.settings").current().visuals.menu_icons then
 			vim.list_extend(left, { { section.icon, "DashboardIcon" .. section.color }, { "  " } })
@@ -914,11 +937,11 @@ local function map_keys(buf)
 		map("<Right>", function() activate(1) end, "next value")
 		map("<Left>", function() activate(-1) end, "previous value")
 	end
-	for index = 1, math.min(#sections, 9) do
-		map(tostring(index), function()
+	for index = 1, #sections do
+		map(section_key(index), function()
 			state.open = nil
 			toggle_section(index)
-		end, "section " .. index)
+		end, "section " .. section_key(index))
 	end
 	map("m", function() M.feedback() end, "report a bug / suggest a feature")
 	map("e", function()

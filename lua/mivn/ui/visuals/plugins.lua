@@ -247,6 +247,12 @@ local function scan_windows()
 			-- (toggleterm: attached by its spec before the first redraw; afterwards
 			-- the deploy would hide a terminal already shown)
 			if kind and kind ~= "toggleterm" and on(kind) then
+				-- Mason has no title option: give its window one like Lazy's (init.lua),
+				-- so both managers look alike and the title can decode.
+				local config = api.nvim_win_get_config(win)
+				if vim.bo[buf].filetype == "mason" and not config.title and config.border and config.border ~= "none" then
+					pcall(api.nvim_win_set_config, win, { title = " MIVN · Tools ", title_pos = "center" })
+				end
 				M.decorate(win, options[kind])
 			end
 		end
@@ -504,17 +510,30 @@ function M.setup(group)
 		callback = schedule_scan,
 	})
 	api.nvim_create_autocmd("FileType", { group = group, pattern = "TelescopePrompt", callback = telescope })
-	-- Oil: every folder listing (floating or not) gets a scan line.
+	-- Oil: every folder listing (floating or not) gets a scan line: OilEnter when a
+	-- folder is first listed, BufWinEnter when you come back to one already listed.
+	local function oil_scan(buf)
+		if not buf or not on("oil") or not animate().on("scanline") then
+			return
+		end
+		for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+			require("mivn.ui.visuals.motion").scan(win, "MivnScan")
+		end
+	end
 	api.nvim_create_autocmd("User", {
 		group = group,
 		pattern = "OilEnter",
 		callback = function(event)
-			local buf = event.data and event.data.buf
-			if not buf or not on("oil") or not animate().on("scanline") then
-				return
-			end
-			for _, win in ipairs(vim.fn.win_findbuf(buf)) do
-				require("mivn.ui.visuals.motion").scan(win, "MivnScan")
+			oil_scan(event.data and event.data.buf)
+		end,
+	})
+	api.nvim_create_autocmd("BufWinEnter", {
+		group = group,
+		callback = function(event)
+			if vim.bo[event.buf].filetype == "oil" and vim.b[event.buf].oil_ready then
+				vim.schedule(function()
+					oil_scan(event.buf)
+				end)
 			end
 		end,
 	})

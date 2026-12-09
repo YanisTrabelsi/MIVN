@@ -4,6 +4,9 @@
 -- groups set here are never overwritten when a plugin loads later.
 local M = {}
 
+-- Brightness steps of the mode pill's glow on a mode change (ui/visuals).
+M.MODE_GLOW_STEPS = 6
+
 local function mix(first, second, amount)
 	local output = { "#" }
 	for index = 2, 7, 2 do
@@ -146,9 +149,10 @@ function M.apply()
 		set("Status" .. mode .. "Text", { fg = color, bg = bar_bg, bold = true }) -- minimal style
 		set("Status" .. mode .. "Cap", { fg = color, bg = bar_bg }) -- its rounded ends
 		-- Mode pill lighting up on a mode change (animations.mode_transition):
-		-- precomputed steps, so the animation only redraws the status line.
-		for step = 1, 4 do
-			local glow = mix(color, "#FFFFFF", 0.5 * (5 - step) / 5)
+		-- precomputed steps (1 = brightest, the step count is M.MODE_GLOW_STEPS),
+		-- so the animation only redraws the status line.
+		for step = 1, M.MODE_GLOW_STEPS do
+			local glow = mix(color, "#FFFFFF", 0.7 * (M.MODE_GLOW_STEPS + 1 - step) / M.MODE_GLOW_STEPS)
 			set("Status" .. mode .. "Glow" .. step, t.chip(glow))
 			set("Status" .. mode .. "Glow" .. step .. "Cap", { fg = glow, bg = bar_bg })
 		end
@@ -197,8 +201,15 @@ function M.apply()
 	for step = 1, 3 do
 		set("MivnShimmer" .. step, { fg = mix(primary, "#FFFFFF", 0.12 + step * 0.16), bg = float_background, bold = true })
 	end
+	-- Jump flash: bright → just above the cursor line's own tint (0.895 vs 0.92),
+	-- never darker than it, so the line does not dip before the flash ends.
 	for step = 1, 8 do
-		set("MivnFlash" .. step, { bg = t.tint(primary, 0.58 + step * 0.05) })
+		set("MivnFlash" .. step, { bg = t.tint(primary, 0.58 + (step - 1) * 0.045) })
+	end
+	-- Search pulse: the current match (CurSearch) lights up towards white and
+	-- back, so it always stays at least as visible as without the pulse.
+	for step = 1, 6 do
+		set("MivnPulse" .. step, { fg = palette.background, bg = mix(secondary, "#FFFFFF", 0.1 * step), bold = true })
 	end
 	-- Digital motion (ui/visuals/motion.lua, ui/float.lua): decoding title
 	-- letters, scan lines, focus sweep, border glow (bright → quiet frame).
@@ -211,8 +222,10 @@ function M.apply()
 		set("MivnScanSave" .. step, { bg = t.tint(palette.success, 0.66 + step * 0.09) })
 		set("MivnSweep" .. step, { bg = t.tint(primary, 0.9 - step * 0.06) }) -- 3 = center of the band
 	end
-	-- Inactive file windows (winhighlight NormalNC:MivnDim, set by ui/visuals).
-	set("MivnDim", { fg = mix(palette.text, palette.background, 0.25), bg = mix(palette.background, "#000000", 0.22) })
+	-- Inactive file windows (winhighlight NormalNC:MivnDim, set by ui/visuals): the
+	-- code keeps its colors (easy to read); only a slightly darker solid background
+	-- (none when transparent: an opaque block would break the see-through look).
+	set("MivnDim", transparent and {} or { bg = mix(palette.background, "#000000", 0.1) })
 	set("StatusModified", { fg = palette.warning, bg = seg })
 	set("StatusMuted", { fg = palette.muted, bg = seg })
 	set("StatusBranch", { fg = secondary, bg = seg, bold = true })
@@ -238,6 +251,10 @@ function M.apply()
 	set("MivnGitAdd", { fg = palette.success })
 	set("MivnGitChange", { fg = palette.warning })
 	set("MivnGitDelete", { fg = palette.error })
+	-- Number column of an inactive window (visuals.dim_inactive): quiet grey numbers,
+	-- the cursor line's one barely tinted, no pill.
+	set("StatusColumnDim", { fg = palette.muted })
+	set("StatusColumnDimCurrent", { fg = mix(primary, palette.muted, 0.55) })
 	set("StatusColumnFold", { fg = secondary, bold = true })
 	set("StatusColumnFoldOpen", { fg = t.rule })
 	set("TabLineFill", { bg = bar_bg })

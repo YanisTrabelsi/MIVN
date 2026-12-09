@@ -13,7 +13,8 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 		if not editor().highlight_yank then
 			return
 		end
-		if require("mivn.settings").current().visuals.yank_fade then
+		-- The fade is an animation: off with the master switch (animations.enabled).
+		if require("mivn.settings").current().visuals.yank_fade and require("mivn.ui.animate").on() then
 			require("mivn.ui.visuals").yank() -- fades out instead of blinking
 		else
 			vim.hl.on_yank({ higroup = "Visual", timeout = 180 })

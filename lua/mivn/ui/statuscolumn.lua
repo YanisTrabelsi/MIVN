@@ -8,6 +8,9 @@
 --   thin rule before the text (visuals.number_rule)
 local M = {}
 
+-- Windows dimmed by visuals.dim_inactive (win → true), set by ui/visuals.
+M.dimmed = {}
+
 local git_glyphs = { add = "▎", change = "▎", delete = "▁" }
 local git_groups = { add = "MivnGitAdd", change = "MivnGitChange", delete = "MivnGitDelete" }
 
@@ -23,9 +26,11 @@ function M.render()
 		local kind = vim.v.virtnum == 0 and require("mivn.ui.visuals.git_signs").get(buf, lnum)
 		git = kind and ("%#" .. git_groups[kind] .. "#" .. git_glyphs[kind]) or " "
 	end
+	-- A window you are not in (visuals.dim_inactive): quiet numbers, no pill.
+	local dimmed = M.dimmed[win] == true
 	local rule = ""
 	if visuals.number_rule then
-		rule = relnum == 0 and "%#StatusColumnRuleCurrent#▎" or "%#StatusColumnRule#▏"
+		rule = (relnum == 0 and not dimmed) and "%#StatusColumnRuleCurrent#▎" or "%#StatusColumnRule#▏"
 	end
 	if vim.v.virtnum ~= 0 then
 		return git .. "%s%=" .. rule .. " " -- wrapped continuation line: no number
@@ -46,7 +51,9 @@ function M.render()
 		number = string.rep(" ", size - #number) .. number
 
 		local group = "StatusColumnPrimary"
-		if relnum == 0 then
+		if dimmed then
+			group = relnum == 0 and "StatusColumnDimCurrent" or "StatusColumnDim"
+		elseif relnum == 0 then
 			group = visuals.number_pill and "StatusColumnCurrentPill" or "StatusColumnCurrent"
 		else
 			local every = config.editor.number_accent_every

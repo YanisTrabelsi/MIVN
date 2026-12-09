@@ -38,6 +38,7 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 | `feedback.lua` | `:MivnFeedback`: subject picker, message window, then sends it by mail to the maintainer through a Formspree form (`curl`, async; `M.form_id`). |
 | `update.lua` | Update check (background, `updates.*`) and install (stash, fast-forward, restore edits). |
 | `lsp.lua` | Known servers, language → server mapping, enable rules, and Mason installs/uninstalls (in the background, after startup). |
+| `plugin_files.lua` | With `plugin_install.uninstall_disabled`: deletes the folders of disabled or unused plugins after startup (lazy.nvim keeps them by default and reinstalls missing enabled ones at start). |
 | `key_history.lua` | Recent Normal-mode keys shown in the status line (text typed in Insert, Command-line or Terminal mode is not; a whole `:command` or `/search` counts as one entry). |
 | `contributors.lua`, `tips.lua` | Leaderboard data, dashboard tips (en/fr, same order in both lists). |
 | `asm_indent.lua` | Assembly `indentexpr`. |

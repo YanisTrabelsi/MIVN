@@ -1,5 +1,7 @@
 -- Treesitter (main branch): syntax highlighting and indentation. Missing parsers
 -- from the list below are installed in the background. Options: plugin_options.treesitter.
+-- Every language turned on in settings → Languages also gets its parser, whatever
+-- the list says (C and C++ were missing from it).
 return {
 	"nvim-treesitter/nvim-treesitter",
 	enabled = require("mivn.settings").plugin_enabled("treesitter"),
@@ -15,9 +17,27 @@ return {
 			"lua", "vim", "vimdoc", "bash", "python", "javascript", "typescript", "tsx",
 			"html", "css", "scss", "json", "markdown", "asm",
 		})
-		if settings.plugin_enabled("noice") and not vim.tbl_contains(parsers, "regex") then
-			parsers[#parsers + 1] = "regex" -- search highlighting in Noice's command line
+		local function add(parser)
+			if not vim.tbl_contains(parsers, parser) then
+				parsers[#parsers + 1] = parser
+			end
 		end
+		local by_language = {
+			assembly = { "asm" }, c = { "c" }, cpp = { "cpp" }, python = { "python" }, bash = { "bash" },
+			lua = { "lua" }, javascript = { "javascript" }, typescript = { "typescript", "tsx" },
+			html = { "html" }, css = { "css", "scss" },
+		}
+		for language, on in pairs(settings.current().languages) do
+			if on then
+				vim.tbl_map(add, by_language[language] or {})
+			end
+		end
+		if settings.plugin_enabled("noice") then
+			add("regex") -- search highlighting in Noice's command line
+		end
+		-- Vim's own C indenting ('cindent') is kept for these: more reliable than
+		-- the Treesitter indent queries (asm has none).
+		local own_indent = { asm = true, c = true, cpp = true }
 		local install_dir = vim.fn.stdpath("data") .. "/site"
 		ts.setup(vim.tbl_deep_extend("force", { install_dir = install_dir }, options.setup or {}))
 
@@ -33,7 +53,7 @@ return {
 			if not vim.api.nvim_buf_is_loaded(buf) or not filetypes[vim.bo[buf].filetype] then
 				return
 			end
-			if pcall(vim.treesitter.start, buf) and options.indent ~= false and vim.bo[buf].filetype ~= "asm" then
+			if pcall(vim.treesitter.start, buf) and options.indent ~= false and not own_indent[vim.bo[buf].filetype] then
 				vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 			end
 		end
@@ -51,6 +71,11 @@ return {
 			-- FileType may have fired before the parsers were ready: start the open buffers again.
 			ts.install(missing):await(function()
 				vim.schedule(function()
+					-- A failed install (no internet, disk full) leaves its sources in the
+					-- cache (tens of MB each); a successful one has already removed them.
+					for _, parser in ipairs(missing) do
+						pcall(vim.fs.rm, vim.fn.stdpath("cache") .. "/tree-sitter-" .. parser, { recursive = true, force = true })
+					end
 					for _, buf in ipairs(vim.api.nvim_list_bufs()) do
 						start(buf)
 					end

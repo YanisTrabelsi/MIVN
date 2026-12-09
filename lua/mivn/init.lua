@@ -37,6 +37,7 @@ function M.setup()
 		install = { colorscheme = { "catppuccin", "habamax" } },
 		performance = { rtp = { disabled_plugins = disabled } },
 	})
+	require("mivn.plugin_files").setup() -- deletes disabled plugins if plugin_install.uninstall_disabled
 end
 
 return M

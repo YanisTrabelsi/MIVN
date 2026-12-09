@@ -78,6 +78,9 @@ return {
 	-- uninstall_disabled: a server whose languages are all off is removed from
 	-- Mason (and reinstalled when one is turned back on).
 	language_servers = { uninstall_disabled = false },
+	-- uninstall_disabled: the files of a plugin turned off are deleted after startup
+	-- (lazy.nvim reinstalls it at the next start once it is turned back on).
+	plugin_install = { uninstall_disabled = false },
 	updates = { check = true, interval_hours = 24 },
 	plugins = {
 		catppuccin = true, dashboard = true, which_key = true, noice = true,

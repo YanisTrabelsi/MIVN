@@ -114,11 +114,12 @@ function M.motion(win, layout)
 	local animate = require("mivn.ui.animate")
 	local motion = require("mivn.ui.visuals.motion")
 	M.animate_open(win, layout)
+	-- The title is set at open: decode it now, so it never shows in clear first.
+	M.title_fx(win)
 	vim.schedule(function()
 		if not vim.api.nvim_win_is_valid(win) then
 			return
 		end
-		M.title_fx(win)
 		M.comet(win)
 		-- The scan starts when the window has reached its size.
 		local settled = (animate.on() and M.open_kind() ~= "off") and animate.duration() or 0
@@ -306,7 +307,8 @@ function M.title_fx(win, opts)
 			decode_from = nil
 		end
 		local phase = (elapsed - (DECODE + 600)) % PERIOD
-		local head = opts.shimmer ~= false and animate.on("title_shimmer") and elapsed > DECODE + 600 and phase < SWEEP
+		-- No sweep over a title that is decoding (a new Oil folder): one effect at a time.
+		local head = not decoding and opts.shimmer ~= false and animate.on("title_shimmer") and elapsed > DECODE + 600 and phase < SWEEP
 			and (phase / SWEEP * (#source + 6) - 3) or nil
 		if not decoding and not head and shown_text == source_text and shown_key == "still" then
 			if opts.shimmer == false then
@@ -353,8 +355,33 @@ function M.title_fx(win, opts)
 	end
 	-- The first step now, before the next redraw: a decoding title never shows
 	-- its plain text first. Then on the shared clock.
+	local started = vim.uv.hrtime()
 	if step(0) ~= false then
-		animate.loop(30, step)
+		local watcher
+		animate.loop(30, function(elapsed)
+			local result = step(elapsed)
+			if result == false and watcher then
+				pcall(vim.api.nvim_del_autocmd, watcher)
+				watcher = nil
+			end
+			return result
+		end)
+		if opts.decode_on_change then
+			-- The owner changes the title on BufWinEnter (Oil, a new folder): take the
+			-- change at once, so the new title never shows plain until the next frame.
+			-- Removed with the window or once the effects stop (step returns false).
+			watcher = vim.api.nvim_create_autocmd("BufWinEnter", {
+				group = vim.api.nvim_create_augroup("MivnTitleFx", { clear = false }),
+				callback = function()
+					if not vim.api.nvim_win_is_valid(win) then
+						return true
+					end
+					if vim.api.nvim_get_current_win() == win then
+						return step((vim.uv.hrtime() - started) / 1e6) == false
+					end
+				end,
+			})
+		end
 	end
 end
 

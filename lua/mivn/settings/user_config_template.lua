@@ -225,7 +225,7 @@ return {
 		scrollbar = true,              -- scrollbar on the right, with errors and warnings marked
 		-- Editor
 		mode_colors = true,            -- current line number and its line follow the mode color
-		dim_inactive = true,           -- other windows are slightly darker
+		dim_inactive = true,           -- other windows step back (grey numbers), their code stays readable
 		cursorline_active_only = true, -- cursor line only in the window you are in
 		cursor_word = true,            -- underline other uses of the word under the cursor
 		yank_fade = true,              -- copied text fades out instead of blinking
@@ -270,8 +270,14 @@ return {
 	},
 
 	-- ─── 5. Plugins  ⟳ restart ──────────────────────────────────────────────
-	-- true = on, false = off. Keymaps of a disabled plugin disappear too.
+	plugin_install = {
+		-- true: the files of a plugin turned off are deleted after startup to free
+		-- disk space; turning it back on reinstalls it at the next start (needs
+		-- internet). false: disabled plugins stay downloaded.
+		uninstall_disabled = false,
+	},
 
+	-- true = on, false = off. Keymaps of a disabled plugin disappear too.
 	plugins = {
 		-- Look
 		catppuccin      = true,  -- color scheme
@@ -364,7 +370,8 @@ return {
 		},
 
 		treesitter = {
-			-- Languages to highlight. Add a name to install its parser.
+			-- Languages to highlight. Add a name to install its parser. The languages
+			-- turned on in section 4 get theirs anyway (c and cpp included).
 			parsers = { "lua", "vim", "vimdoc", "bash", "python", "javascript", "typescript", "tsx", "html", "css", "scss", "json", "markdown", "asm" },
 			indent = true,
 			setup = {},
