@@ -42,7 +42,7 @@ return {
 
 		local defaults = {
 			prompt_prefix = "    ",
-			selection_caret = " ▸ ",
+			selection_caret = "▌  ",
 			entry_prefix = "   ",
 			multi_icon = "• ",
 			sorting_strategy = options.sorting_strategy or "ascending",
@@ -73,28 +73,28 @@ return {
 		defaults = vim.tbl_deep_extend("force", defaults, options.defaults or {})
 
 		-- Every picker gets a "MIVN · …" title, like the other MIVN panels.
-		local function titled(title, extra)
-			return vim.tbl_extend("force", { prompt_title = "MIVN · " .. title }, extra or {})
+		local function titled(title, icon, extra)
+			return vim.tbl_extend("force", { prompt_title = "MIVN · " .. icon .. "  " .. title }, extra or {})
 		end
 		local pickers = {
-			find_files = titled("Files", has_rg and {
+			find_files = titled("Files", "\u{f15b}", has_rg and {
 				find_command = rg("--files", "--color=never"),
 			} or { hidden = show_hidden }),
-			oldfiles = titled("Recent", { cwd_only = false }),
-			live_grep = titled("Search"),
-			grep_string = titled("Word"),
-			buffers = titled("Buffers", { sort_mru = true, ignore_current_buffer = true }),
-			help_tags = titled("Help"),
-			git_files = titled("Git files"),
-			git_status = titled("Git status"),
-			git_commits = titled("Commits"),
-			keymaps = titled("Keymaps"),
-			commands = titled("Commands"),
-			diagnostics = titled("Diagnostics"),
-			lsp_references = titled("References"),
-			lsp_document_symbols = titled("Symbols"),
-			current_buffer_fuzzy_find = titled("In file"),
-			resume = titled("Resume"),
+			oldfiles = titled("Recent", "\u{f1da}", { cwd_only = false }),
+			live_grep = titled("Search", "\u{f002}"),
+			grep_string = titled("Word", "\u{f031}"),
+			buffers = titled("Buffers", "\u{f0c5}", { sort_mru = true, ignore_current_buffer = true }),
+			help_tags = titled("Help", "\u{f059}"),
+			git_files = titled("Git files", "\u{e702}"),
+			git_status = titled("Git status", "\u{e725}"),
+			git_commits = titled("Commits", "\u{f417}"),
+			keymaps = titled("Keymaps", "\u{f11c}"),
+			commands = titled("Commands", "\u{f120}"),
+			diagnostics = titled("Diagnostics", "\u{f188}"),
+			lsp_references = titled("References", "\u{f0c1}"),
+			lsp_document_symbols = titled("Symbols", "\u{f02b}"),
+			current_buffer_fuzzy_find = titled("In file", "\u{f0f6}"),
+			resume = titled("Resume", "\u{f04b}"),
 		}
 
 		-- styles.telescope: layout of every picker.

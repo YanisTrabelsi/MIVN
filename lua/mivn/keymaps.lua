@@ -36,6 +36,9 @@ function M.setup()
 	map("<leader>oc", function()
 		vim.cmd.edit(vim.fn.fnameescape(vim.fn.stdpath("config") .. "/init.lua"))
 	end, "Edit Neovim config")
+	if settings.plugin_enabled("undotree") then
+		map("<leader>u", function() require("mivn.ui.undotree").toggle() end, "Undo history (j/k previews states)")
+	end
 	map("<leader>ww", "<cmd>update<cr>", "Save buffer")
 	map("<leader>wh", "<cmd>wincmd h<cr>", "Focus left window")
 	map("<leader>wj", "<cmd>wincmd j<cr>", "Focus lower window")
@@ -124,12 +127,16 @@ function M.setup()
 		map("<leader>lR", lsp("references"), "Find references")
 		map("<leader>li", lsp("implementation"), "Go to implementation")
 		map("<leader>lt", lsp("type_definition"), "Go to type definition")
-		map("<leader>ld", function() vim.diagnostic.setloclist() end, "List diagnostics")
-		map("<leader>ln", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next diagnostic")
-		map("<leader>lp", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous diagnostic")
 		map("<leader>lh", lsp("hover"), "Hover documentation")
 		map("<leader>lr", lsp("rename"), "Rename symbol")
 		map("<leader>la", lsp("code_action"), "Code action")
+	end
+	-- Diagnostics also come from linters (nvim-lint) and formatting from conform:
+	-- these work without the LSP plugin.
+	map("<leader>ld", function() vim.diagnostic.setloclist() end, "List diagnostics")
+	map("<leader>ln", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next diagnostic")
+	map("<leader>lp", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous diagnostic")
+	if settings.plugin_enabled("conform") or settings.plugin_enabled("lsp") then
 		map("<leader>lf", function()
 			if settings.plugin_enabled("conform") then
 				require("conform").format({ async = true, lsp_format = "fallback" })

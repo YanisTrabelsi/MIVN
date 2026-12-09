@@ -137,5 +137,15 @@ return {
 		})
 
 		cmp.setup.cmdline(":", { mapping = cmp.mapping.preset.cmdline(), sources = { { name = "cmdline" } } })
+		-- Loaded by the first InsertEnter: letters typed while it loaded did not
+		-- reach it. Ask once, if a word is already started.
+		vim.defer_fn(function()
+			if vim.api.nvim_get_mode().mode == "i" and not cmp.visible() then
+				local before = vim.api.nvim_get_current_line():sub(1, vim.api.nvim_win_get_cursor(0)[2])
+				if before:match("[%w_]$") then
+					cmp.complete()
+				end
+			end
+		end, 80)
 	end,
 }

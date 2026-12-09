@@ -12,11 +12,12 @@ local group = api.nvim_create_augroup("MivnDashboardBuffer", { clear = true })
 local HISTORY = 200 -- samples kept for the graphs
 local SAMPLE_MS = 1000 -- cpu / memory
 local GIT_MS = 15000
-local BOOT_MS = 550 -- top-to-bottom reveal when the dashboard opens
+local OPEN_MS = 300 -- opening from the center
 local started_at = uv.hrtime()
 
 local state = {
-	buf = nil, timer = nil, interval = nil, opened_at = 0, selected = 1, items = {}, lines = {},
+	buf = nil, timer = nil, interval = nil, selected = 1, items = {}, lines = {},
+	opening = nil, open_run = nil, geometry = nil, -- opening animation (see draw_opening)
 	cpu = { history = {}, cores = {}, prev = nil, value = 0, shown = 0 },
 	mem = { history = {}, used = 0, total = 0, shown = 0, pending = false },
 	git = nil, git_pending = false, git_at = -math.huge, sampled_at = -math.huge,
@@ -789,31 +790,51 @@ local function build(win_width, win_height)
 	for _, entry in ipairs(list) do
 		items[#items + 1] = { kind = "action", key = entry.key, action = entry.action }
 	end
+	-- dashboard.panels: each panel can be hidden (the menu always stays).
+	local shown = cfg.panels
+	local show_recent = shown.recent_files
 	local first_recent = #items + 1
-	for offset, path in ipairs(state.recent) do
+	for offset, path in ipairs(show_recent and state.recent or {}) do
 		items[#items + 1] = { kind = "recent", key = tostring(offset), path = path }
 	end
 	state.items = items
 	state.selected = clamp(state.selected, 1, #items)
 
 	local menu_height = math.max(#list, 7) + 2
-	local menu, recent = menu_panel(list), recent_panel(first_recent)
+	local menu = menu_panel(list)
+	local panel_makers = {
+		cpu = cpu_panel, memory = mem_panel, system = system_panel, project = project_panel,
+		recent_files = function() return recent_panel(first_recent) end,
+	}
+	-- { name, weight } → { panel, weight }, without the hidden ones ("menu" always).
+	local function panels(...)
+		local out = {}
+		for _, entry in ipairs({ ... }) do
+			if entry[1] == "menu" then
+				out[#out + 1] = { menu, entry[2] }
+			elseif shown[entry[1]] then
+				out[#out + 1] = { panel_makers[entry[1]](), entry[2] }
+			end
+		end
+		return out
+	end
 	local rows
 	if cfg.style == "minimal" or size < 64 then
-		rows = size >= 64 and { { panels = { { menu, 2 }, { recent, 3 } }, height = menu_height, essential = true } }
-			or { { panels = { { menu, 1 } }, height = menu_height, essential = true }, { panels = { { recent, 1 } }, height = math.max(#state.recent, 1) + 2 } }
+		rows = size >= 64 and { { panels = panels({ "menu", 2 }, { "recent_files", 3 }), height = menu_height, essential = true } }
+			or { { panels = panels({ "menu", 1 }), height = menu_height, essential = true }, { panels = panels({ "recent_files", 1 }), height = math.max(#state.recent, 1) + 2 } }
 	elseif size >= 100 then
 		rows = {
-			{ panels = { { cpu_panel(), 4 }, { mem_panel(), 3 }, { system_panel(), 3 } }, height = 9 },
-			{ panels = { { menu, 3 }, { recent, 4 }, { project_panel(), 3 } }, height = menu_height, essential = true },
+			{ panels = panels({ "cpu", 4 }, { "memory", 3 }, { "system", 3 }), height = 9 },
+			{ panels = panels({ "menu", 3 }, { "recent_files", 4 }, { "project", 3 }), height = menu_height, essential = true },
 		}
 	else
 		rows = {
-			{ panels = { { cpu_panel(), 1 }, { mem_panel(), 1 } }, height = 9 },
-			{ panels = { { system_panel(), 1 }, { project_panel(), 1 } }, height = 9 },
-			{ panels = { { menu, 1 }, { recent, 1 } }, height = menu_height, essential = true },
+			{ panels = panels({ "cpu", 1 }, { "memory", 1 }), height = 9 },
+			{ panels = panels({ "system", 1 }, { "project", 1 }), height = 9 },
+			{ panels = panels({ "menu", 1 }, { "recent_files", 1 }), height = menu_height, essential = true },
 		}
 	end
+	rows = vim.tbl_filter(function(entry) return #entry.panels > 0 end, rows)
 
 	local header = {}
 	local show_logo = cfg.show_logo and cfg.layout ~= "compact" and size >= 40
@@ -824,7 +845,7 @@ local function build(win_width, win_height)
 		end
 		return total
 	end
-	local footer_height = 3
+	local footer_height = (cfg.tip or cfg.key_hints) and (1 + (cfg.tip and 1 or 0) + (cfg.key_hints and 1 or 0)) or 0
 	local header_height = (show_logo and #logo + 1 or 0) + 3
 	if header_height + body_height() + footer_height > win_height and show_logo then
 		show_logo, header_height = false, 3
@@ -856,9 +877,15 @@ local function build(win_width, win_height)
 	for _, entry in ipairs(rows) do
 		append(lines, row(entry.panels, size, entry.height, chars))
 	end
-	lines[#lines + 1] = {}
-	lines[#lines + 1] = center({ { "\u{f0eb} " .. tr(text.tip) .. " · ", "DashboardAccent" }, { truncate(state.tip, size - 12), "DashboardFooter" } }, size)
-	lines[#lines + 1] = hints_line(size, #state.recent)
+	if cfg.tip or cfg.key_hints then
+		lines[#lines + 1] = {}
+	end
+	if cfg.tip then
+		lines[#lines + 1] = center({ { "\u{f0eb} " .. tr(text.tip) .. " · ", "DashboardAccent" }, { truncate(state.tip, size - 12), "DashboardFooter" } }, size)
+	end
+	if cfg.key_hints then
+		lines[#lines + 1] = hints_line(size, show_recent and #state.recent or 0)
+	end
 
 	-- Placement in the window.
 	local top = cfg.layout == "centered" and math.max(math.floor((win_height - #lines) / 2), 0) or 1
@@ -870,7 +897,7 @@ local function build(win_width, win_height)
 	for _, line in ipairs(lines) do
 		out[#out + 1] = append({ left }, line)
 	end
-	return out, top + 1, top + #lines
+	return out, top + 1, top + #lines, size, #left[1]
 end
 
 -- ─── Drawing ────────────────────────────────────────────────────────────────
@@ -886,6 +913,46 @@ local function dashboard_window()
 	for _, win in ipairs(api.nvim_tabpage_list_wins(0)) do
 		if api.nvim_win_get_buf(win) == state.buf then
 			return win
+		end
+	end
+end
+
+-- Opening: the dashboard opens from its center, like the which-key popup. A
+-- pair of light bars splits at the middle of the content and slides out to
+-- both sides, revealing the panels as it passes. The content is in place from
+-- the first frame and only masked (overlay extmarks at fixed screen columns):
+-- the keys work at once. Driven by the shared animation clock (ui/animate.lua,
+-- 60 fps, slowed rather than jumping while Neovim is busy starting), not by
+-- the HUD's own refresh timer (dashboard.animation.fps, 12 by default), which
+-- would show it in a few large steps.
+local ns_open = api.nvim_create_namespace("MivnDashboardOpen")
+
+local function draw_opening()
+	local buf, geometry, progress = state.buf, state.geometry, state.opening
+	if not buf or not api.nvim_buf_is_valid(buf) then
+		return
+	end
+	api.nvim_buf_clear_namespace(buf, ns_open, 0, -1)
+	if not progress or not geometry then
+		return
+	end
+	local width = geometry.width
+	local center = geometry.left + geometry.size / 2
+	local half = progress * (geometry.size / 2 + 1)
+	local from = math.max(math.floor(center - half), 0) -- first visible column
+	local to = math.min(math.ceil(center + half), width) -- first masked column on the right
+	for row = geometry.first, math.min(geometry.last, api.nvim_buf_line_count(buf)) do
+		if from > 0 then
+			local chunks = from > 1 and { { string.rep(" ", from - 1) } } or {}
+			chunks[#chunks + 1] = { "┃", "DashboardComet4" }
+			api.nvim_buf_set_extmark(buf, ns_open, row - 1, 0, { virt_text = chunks, virt_text_win_col = 0, priority = 300 })
+		end
+		if to < width then
+			local chunks = { { "┃", "DashboardComet4" } }
+			if width - to > 1 then
+				chunks[2] = { string.rep(" ", width - to - 1) }
+			end
+			api.nvim_buf_set_extmark(buf, ns_open, row - 1, 0, { virt_text = chunks, virt_text_win_col = to, priority = 300 })
 		end
 	end
 end
@@ -908,38 +975,24 @@ local function render()
 	end
 	local buf = state.buf --[[@as integer]]
 	local win_width, win_height = api.nvim_win_get_width(win), api.nvim_win_get_height(win)
-	local lines, first, last = build(win_width, win_height)
-
-	-- Boot: the content appears from top to bottom behind a scan line.
-	local reveal = math.huge
-	local elapsed = now_ms() - state.opened_at
-	if animated() and elapsed < BOOT_MS then
-		reveal = first + math.floor((last - first) * elapsed / BOOT_MS)
-	end
+	local lines, first, last, size, left = build(win_width, win_height)
+	state.geometry = { width = win_width, left = left, size = size, first = first, last = last }
 
 	local strings, marks = {}, {}
 	for row_index, line in ipairs(lines) do
-		if row_index > reveal then
-			strings[row_index] = ""
-		elseif row_index == reveal then
-			local pad = line[1] and line[1][1] or ""
-			strings[row_index] = pad .. string.rep("━", win_width - 2 * #pad)
-			marks[#marks + 1] = { row_index - 1, #pad, #strings[row_index], "DashboardComet4" }
-		else
-			local parts, col = {}, 0
-			for _, segment in ipairs(line) do
-				local value = segment[1]
-				if segment.anchor and state.items[segment.anchor] then
-					state.items[segment.anchor].row, state.items[segment.anchor].col = row_index, col
-				end
-				if segment[2] and #value > 0 then
-					marks[#marks + 1] = { row_index - 1, col, col + #value, segment[2] }
-				end
-				parts[#parts + 1] = value
-				col = col + #value
+		local parts, col = {}, 0
+		for _, segment in ipairs(line) do
+			local value = segment[1]
+			if segment.anchor and state.items[segment.anchor] then
+				state.items[segment.anchor].row, state.items[segment.anchor].col = row_index, col
 			end
-			strings[row_index] = table.concat(parts)
+			if segment[2] and #value > 0 then
+				marks[#marks + 1] = { row_index - 1, col, col + #value, segment[2] }
+			end
+			parts[#parts + 1] = value
+			col = col + #value
 		end
+		strings[row_index] = table.concat(parts)
 	end
 	for _ = #strings + 1, win_height do -- fill the window: no `~` below the content
 		strings[#strings + 1] = ""
@@ -955,6 +1008,9 @@ local function render()
 	api.nvim_buf_clear_namespace(buf, ns, 0, -1)
 	for _, mark in ipairs(marks) do
 		api.nvim_buf_set_extmark(buf, ns, mark[1], mark[2], { end_col = mark[3], hl_group = mark[4], priority = 150 })
+	end
+	if state.opening then
+		draw_opening() -- new lines move the masks: place them again
 	end
 	place_cursor(win)
 	return true
@@ -1129,7 +1185,26 @@ function M.open()
 		pcall(api.nvim_buf_delete, previous, {})
 	end
 
-	state.opened_at = now_ms()
+	if state.open_run then
+		state.open_run:stop()
+	end
+	state.open_run, state.opening = nil, nil
+	if animated() then
+		local animate = require("mivn.ui.animate")
+		state.opening = 0 -- the first render is already masked
+		state.open_run = animate.run(OPEN_MS, function(progress)
+			if not dashboard_window() then -- hidden (other tab, file opened): no half-open state left behind
+				state.opening, state.open_run = nil, nil
+				draw_opening()
+				error("gone")
+			end
+			state.opening = progress
+			draw_opening()
+		end, function()
+			state.opening, state.open_run = nil, nil
+			draw_opening() -- removes the masks
+		end, function(t) return 1 - (1 - t) ^ 2 end) -- ease out, without a long still tail at the edges
+	end
 	state.selected = 1
 	state.tip = random_tip()
 	state.recent = recent_files(7)

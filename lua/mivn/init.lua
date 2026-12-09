@@ -16,6 +16,7 @@ function M.setup()
 	end
 	require("mivn.ui.tabline").setup()
 	require("mivn.ui.smooth_scroll").setup()
+	require("mivn.ui.visuals").setup() -- effects behind the `visuals` switches
 	require("mivn.keymaps").setup()
 	require("mivn.key_history").setup()
 	require("mivn.commands").setup()

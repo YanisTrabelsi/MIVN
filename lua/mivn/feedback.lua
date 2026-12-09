@@ -9,11 +9,11 @@ M.address = "yanistrabelsi.dev@gmail.com"
 M.form_id = "xzegzljy"
 
 M.subjects = {
-	{ label = "Bug report", hint = "something is broken", template = { "What happened:", "", "", "Steps to reproduce:", "1. ", "", "Expected:", "" } },
-	{ label = "Feature request", hint = "a new feature idea", template = { "Feature:", "", "", "Why it would help:", "" } },
-	{ label = "Improvement", hint = "make something better", template = {} },
-	{ label = "Question", hint = "ask the maintainer", template = {} },
-	{ label = "Other", hint = "anything else", template = {} },
+	{ label = "Bug report", icon = "\u{f188}", color = "Red", hint = "something is broken", template = { "What happened:", "", "", "Steps to reproduce:", "1. ", "", "Expected:", "" } },
+	{ label = "Feature request", icon = "\u{f0eb}", color = "Yellow", hint = "a new feature idea", template = { "Feature:", "", "", "Why it would help:", "" } },
+	{ label = "Improvement", icon = "\u{f0e7}", color = "Purple", hint = "make something better", template = {} },
+	{ label = "Question", icon = "\u{f059}", color = "Blue", hint = "ask the maintainer", template = {} },
+	{ label = "Other", icon = "\u{f0e0}", color = "Green", hint = "anything else", template = {} },
 }
 
 local namespace = vim.api.nvim_create_namespace("mivn_feedback")
@@ -84,13 +84,16 @@ function M.compose(subject)
 	local lines = #subject.template > 0 and subject.template or { "" }
 	vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
 	local win = float.open(buf, {
-		title = "To MIVN · " .. subject.label,
+		title = "MIVN · " .. (require("mivn.settings").current().visuals.menu_icons and (subject.icon .. "  ") or "") .. subject.label,
 		width = width,
 		height = height,
 		footer = { { "<C-s>", "send" }, { "q", "cancel" } },
 	})
 	vim.wo[win].wrap = true
 	vim.wo[win].linebreak = true
+	-- Two blank columns of margin on the left (no line numbers in this window).
+	vim.wo[win].foldcolumn = "2"
+	vim.wo[win].statuscolumn = "  "
 	vim.api.nvim_win_set_cursor(win, { math.min(2, #lines), 0 })
 	vim.cmd.startinsert({ bang = true })
 
@@ -109,33 +112,53 @@ function M.compose(subject)
 	vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = close })
 end
 
--- Step 1: pick the subject.
+-- Step 1: pick the subject (drawn like the dashboard menu: key pill, colored
+-- icon, label, hint; the selected row gets the ▌ bar).
 function M.open()
-	local width = 44
+	local width = 50
 	local buf = float.buffer()
 	local win = float.open(buf, {
-		title = "Contact MIVN · Subject",
+		title = "MIVN · Contact",
 		width = width,
-		height = #M.subjects,
-		footer = { { "j/k", "move" }, { "↵", "choose" }, { "q", "close" } },
+		height = #M.subjects + 2,
+		footer = { { "j/k", "move" }, { "⏎", "choose" }, { "q", "close" } },
 	})
-	vim.wo[win].cursorline = true
-	vim.wo[win].winhighlight = vim.wo[win].winhighlight .. ",CursorLine:MivnPanelHover"
-
-	local lines = {}
-	for index, subject in ipairs(M.subjects) do
-		lines[index] = ("  %d  %s"):format(index, subject.label)
+	local blank = {}
+	for index = 1, #M.subjects + 2 do
+		blank[index] = string.rep(" ", width)
 	end
-	vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
-	for index, subject in ipairs(M.subjects) do
-		vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, 2, { end_col = 3, hl_group = "MivnPanelKey" })
-		vim.api.nvim_buf_set_extmark(buf, namespace, index - 1, 0, {
-			virt_text = { { subject.hint, "MivnPanelMuted" } },
-			virt_text_pos = "right_align",
-		})
-	end
+	vim.api.nvim_buf_set_lines(buf, 0, -1, false, blank)
 	vim.bo[buf].modifiable = false
 
+	local selected = 1
+	local function render()
+		local icons = require("mivn.settings").current().visuals.menu_icons
+		vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
+		for index, subject in ipairs(M.subjects) do
+			local active = index == selected
+			vim.api.nvim_buf_set_extmark(buf, namespace, index, 0, {
+				virt_text = {
+					{ active and "▌ " or "  ", "MivnPanelMarker" },
+					{ " " .. index .. " ", active and "MivnPanelKeyActive" or "MivnPanelKey" },
+					{ icons and ("  " .. subject.icon .. "  ") or "  ", "DashboardIcon" .. subject.color },
+					{ subject.label, active and "MivnPanelSectionOpen" or "MivnPanelLabel" },
+				},
+				virt_text_pos = "overlay",
+				line_hl_group = active and "MivnPanelHover" or nil,
+			})
+			vim.api.nvim_buf_set_extmark(buf, namespace, index, 0, {
+				virt_text = { { subject.hint .. "  ", "MivnPanelSubtle" } },
+				virt_text_pos = "right_align",
+			})
+		end
+		vim.api.nvim_win_set_cursor(win, { selected + 1, 0 })
+	end
+	render()
+
+	local function move(step)
+		selected = (selected - 1 + step) % #M.subjects + 1
+		render()
+	end
 	local function choose(index)
 		float.close(win)
 		if M.subjects[index] then
@@ -143,7 +166,13 @@ function M.open()
 		end
 	end
 	local opts = { buffer = buf, nowait = true, silent = true }
-	vim.keymap.set("n", "<CR>", function() choose(vim.api.nvim_win_get_cursor(win)[1]) end, opts)
+	for _, key in ipairs({ "j", "<Down>", "<Tab>" }) do
+		vim.keymap.set("n", key, function() move(1) end, opts)
+	end
+	for _, key in ipairs({ "k", "<Up>", "<S-Tab>" }) do
+		vim.keymap.set("n", key, function() move(-1) end, opts)
+	end
+	vim.keymap.set("n", "<CR>", function() choose(selected) end, opts)
 	for index = 1, #M.subjects do
 		vim.keymap.set("n", tostring(index), function() choose(index) end, opts)
 	end

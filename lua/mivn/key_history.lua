@@ -1,4 +1,6 @@
 -- Recent typed keys for the status line (settings: key_history).
+-- Only commands are kept: what you type in Insert, Command-line or Terminal
+-- mode is not; a whole ":command" or "/search" is kept as one entry.
 local M = {}
 
 local keys = {}
@@ -31,12 +33,33 @@ function M.setup()
 		if not enabled or typed == "" then
 			return
 		end
+		local mode = vim.api.nvim_get_mode().mode:sub(1, 1)
+		if mode == "i" or mode == "c" or mode == "t" or mode == "R" or mode == "r" then
+			return -- text, not commands
+		end
 		keys[#keys + 1] = vim.fn.keytrans(typed)
 		while #keys > limit do
 			table.remove(keys, 1)
 		end
 		redraw()
 	end, namespace)
+	-- ":" / "/" / "?" typed in Normal mode become the whole command once it runs.
+	vim.api.nvim_create_autocmd("CmdlineLeave", {
+		group = vim.api.nvim_create_augroup("MivnKeyHistoryCmdline", { clear = true }),
+		callback = function()
+			local kind = vim.fn.getcmdtype()
+			if not (kind == ":" or kind == "/" or kind == "?") or #keys == 0 or keys[#keys] ~= kind then
+				return
+			end
+			if vim.v.event.abort then
+				table.remove(keys)
+			else
+				local line = vim.fn.getcmdline()
+				keys[#keys] = kind .. (vim.fn.strchars(line) > 24 and (vim.fn.strcharpart(line, 0, 23) .. "…") or line)
+			end
+			redraw()
+		end,
+	})
 	vim.api.nvim_create_autocmd("User", {
 		group = vim.api.nvim_create_augroup("MivnKeyHistory", { clear = true }),
 		pattern = "MivnSettingsReloaded",

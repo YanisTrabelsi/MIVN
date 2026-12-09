@@ -54,12 +54,69 @@ local function style(name, label, help, restart)
 	return enum({ "styles", name }, label, help, restart)
 end
 
+-- Switches of the `visuals` table (settings/defaults.lua); every one applies live.
+local function visual(name, label, help)
+	return bool({ "visuals", name }, label, help)
+end
+
+local BARS = { "statusline", "status_mode", "status_file", "git_branch", "status_diagnostics", "file_type", "status_segments", "git_signs", "number_gradient", "number_pill", "mode_icons", "path_tones", "git_diff", "lsp_servers", "macro_indicator", "search_count", "selection_count", "clock", "scroll_gauge", "tabline", "tab_icons", "tab_counter", "winbar_path", "winbar_diagnostics", "number_rule", "fold_icons", "winbar", "scrollbar", "indent_guides", "block_frame" }
+local EFFECTS = { "selection_hint", "mode_colors", "dim_inactive", "cursorline_active_only", "cursor_word", "yank_fade", "color_preview", "trailing_whitespace", "panel_frames", "title_brand", "key_pills", "menu_icons" }
+
+local ANIMATIONS = { "title_shimmer", "panel_comet", "mode_transition", "jump_flash", "lsp_spinner", "text_decode", "scanline", "window_close", "focus_sweep", "typing_glow", "search_pulse", "save_scan", "clock_blink", "plugin_toggleterm", "plugin_oil", "plugin_which_key", "plugin_telescope", "plugin_noice", "plugin_lazy", "plugin_hlchunk" }
+
+-- Action: every animation switch on (or off); the master switch follows.
+local function all_animations(value)
+	return {
+		kind = "action",
+		label = value and { en = "Turn all on", fr = "Tout activer" } or { en = "Turn all off (calmer)", fr = "Tout désactiver (plus calme)" },
+		help = value and { en = "Every animation on, master switch included.", fr = "Active toutes les animations, interrupteur général compris." }
+			or { en = "Every animation off (the master switch stays as it is).", fr = "Désactive chaque animation (l'interrupteur général reste tel quel)." },
+		run = function()
+			local settings = require("mivn.settings")
+			if value and not settings.current().animations.enabled then
+				settings.set({ "animations", "enabled" }, true)
+			end
+			for _, key in ipairs(ANIMATIONS) do
+				if settings.current().animations[key] ~= value then
+					settings.set({ "animations", key }, value)
+				end
+			end
+			vim.schedule(function() if M.refresh then M.refresh() end end)
+		end,
+	}
+end
+
+-- Action: turns every switch of the group on (or off).
+local function all_visuals(keys, value)
+	return {
+		kind = "action",
+		label = value and { en = "Turn all on", fr = "Tout activer" } or { en = "Turn all off (lighter look)", fr = "Tout désactiver (plus léger)" },
+		help = value and { en = "Every element of this section on.", fr = "Active tous les éléments de cette section." }
+			or { en = "Every element of this section off, for a quieter editor.", fr = "Désactive tous les éléments de cette section, pour un éditeur plus sobre." },
+		run = function()
+			local settings = require("mivn.settings")
+			for _, key in ipairs(keys) do
+				if settings.current().visuals[key] ~= value then
+					settings.set({ "visuals", key }, value)
+				end
+			end
+			vim.schedule(function() if M.refresh then M.refresh() end end)
+		end,
+	}
+end
+
+-- A group title inside a section: not selectable, no value.
+local function heading(label)
+	return { kind = "heading", label = label }
+end
+
 local function plugin(name, help)
 	return bool({ "plugins", name }, name, help, true)
 end
 
 local sections = {
 	{
+		icon = "\u{f53f}", color = "Purple",
 		title = { en = "Appearance", fr = "Apparence" },
 		summary = { en = "theme, colors", fr = "thème, couleurs" },
 		items = {
@@ -86,11 +143,12 @@ local sections = {
 		},
 	},
 	{
+		icon = "\u{f1fc}", color = "Orange",
 		title = { en = "Styles", fr = "Styles" },
 		summary = { en = "look of each part", fr = "apparence de chaque élément" },
 		items = {
 			style("borders", { en = "Window borders", fr = "Bordures des fenêtres" },
-				{ en = "Every popup: rounded, single, double, bold or solid (filled).", fr = "Toutes les fenêtres : arrondies, simples, doubles, épaisses ou pleines." }),
+				{ en = "Every popup: rounded, single, double, bold, solid (filled) or brackets (corner marks only, HUD look).", fr = "Toutes les fenêtres : arrondies, simples, doubles, épaisses, pleines ou brackets (coins seuls, style HUD)." }),
 			style("titles", { en = "Window titles", fr = "Titres des fenêtres" },
 				{ en = "pill: colored chip · text: colored text only.", fr = "pill : pastille colorée · text : texte coloré seul." }),
 			style("statusline", { en = "Status bar", fr = "Barre d'état" },
@@ -116,6 +174,148 @@ local sections = {
 		},
 	},
 	{
+		icon = "\u{f0e4}", color = "Blue",
+		title = { en = "Interface", fr = "Interface" },
+		summary = { en = "bars, columns, guides: what is on screen", fr = "barres, colonnes, guides : ce qui est à l'écran" },
+		items = {
+			heading({ en = "Status bar", fr = "Barre d'état" }),
+			visual("statusline", { en = "Status bar", fr = "Barre d'état" }, { en = "The bar at the bottom of the screen. Off: no bar at all.", fr = "La barre en bas de l'écran. Désactivée : plus de barre du tout." }),
+			visual("status_mode", { en = "Mode", fr = "Mode" }, { en = "NORMAL / INSERT… pill on the left.", fr = "Pastille NORMAL / INSERT… à gauche." }),
+			visual("mode_icons", { en = "Mode icon", fr = "Icône du mode" }, { en = "Icon in the mode pill of the status line.", fr = "Icône dans la pastille du mode, dans la barre d'état." }),
+			visual("status_file", { en = "File", fr = "Fichier" }, { en = "Icon, name and ● (unsaved) / lock flags of the file.", fr = "Icône, nom et marques ● (non enregistré) / cadenas du fichier." }),
+			enum({ "statusline", "file_name" }, { en = "File name", fr = "Nom du fichier" },
+				{ en = "name, path in the project, or full path.", fr = "nom, chemin dans le projet, ou chemin complet." }),
+			visual("path_tones", { en = "Two-tone path", fr = "Chemin en deux tons" }, { en = "Folder in a quiet color before the file name.", fr = "Dossier en couleur discrète avant le nom du fichier." }),
+			visual("git_branch", { en = "Git branch", fr = "Branche git" }, { en = "Current branch of the project.", fr = "Branche courante du projet." }),
+			visual("git_diff", { en = "Git changes", fr = "Changements git" }, { en = "Lines added / removed in the file since the last commit.", fr = "Lignes ajoutées / supprimées depuis le dernier commit." }),
+			visual("macro_indicator", { en = "Macro recording", fr = "Enregistrement de macro" }, { en = "● REC @q while a macro is recorded.", fr = "● REC @q pendant l'enregistrement d'une macro." }),
+			visual("search_count", { en = "Search count", fr = "Compteur de recherche" }, { en = "Match 3/12 while a search is highlighted.", fr = "Résultat 3/12 tant qu'une recherche est surlignée." }),
+			visual("selection_count", { en = "Selection size", fr = "Taille de la sélection" }, { en = "Lines or characters selected in Visual mode.", fr = "Lignes ou caractères sélectionnés en mode Visuel." }),
+			visual("status_diagnostics", { en = "Error count", fr = "Nombre d'erreurs" }, { en = "Errors, warnings, infos and hints of the file.", fr = "Erreurs, avertissements, infos et conseils du fichier." }),
+			visual("lsp_servers", { en = "Language servers", fr = "Serveurs de langage" }, { en = "Servers attached to the file.", fr = "Serveurs attachés au fichier." }),
+			visual("file_type", { en = "File type", fr = "Type de fichier" }, { en = "lua, python… on the right.", fr = "lua, python… à droite." }),
+			visual("clock", { en = "Clock", fr = "Horloge" }, { en = "Time of day in the status line.", fr = "Heure dans la barre d'état." }),
+			bool({ "statusline", "show_position" }, { en = "Position", fr = "Position" }, { en = "line:column on the right of the status bar.", fr = "ligne:colonne à droite de la barre d'état." }),
+			visual("scroll_gauge", { en = "Scroll gauge", fr = "Jauge de défilement" }, { en = "▁▄█ gauge and percentage next to the position.", fr = "Jauge ▁▄█ et pourcentage à côté de la position." }),
+			bool({ "key_history", "enabled" }, { en = "Key history", fr = "Historique des touches" },
+				{ en = "Recent keys on the right of the status line.", fr = "Touches récentes à droite de la barre d'état." }),
+			visual("status_segments", { en = "Rounded segments", fr = "Segments arrondis" }, { en = "File, git, diagnostics… each on a rounded tinted segment.", fr = "Fichier, git, diagnostics… chacun sur un segment arrondi teinté." }),
+			heading({ en = "Tab bar", fr = "Barre d'onglets" }),
+			visual("tabline", { en = "Tab bar", fr = "Barre d'onglets" }, { en = "Bar at the top, shown when several tabs are open.", fr = "Barre en haut, affichée quand plusieurs onglets sont ouverts." }),
+			visual("tab_icons", { en = "Icons", fr = "Icônes" }, { en = "File icon in each tab.", fr = "Icône du fichier dans chaque onglet." }),
+			visual("tab_counter", { en = "Counter", fr = "Compteur" }, { en = "“2/3” on the right of the tab bar.", fr = "« 2/3 » à droite de la barre d'onglets." }),
+			heading({ en = "Window bar", fr = "Barre de fenêtre" }),
+			visual("winbar", { en = "Window bar", fr = "Barre de fenêtre" }, { en = "File name at the top of each window.", fr = "Nom du fichier en haut de chaque fenêtre." }),
+			visual("winbar_path", { en = "Folders", fr = "Dossiers" }, { en = "Folders before the file name.", fr = "Dossiers avant le nom du fichier." }),
+			visual("winbar_diagnostics", { en = "Error count", fr = "Nombre d'erreurs" }, { en = "Errors and warnings of the file, on the right.", fr = "Erreurs et avertissements du fichier, à droite." }),
+			heading({ en = "Number column", fr = "Colonne des numéros" }),
+			bool({ "editor", "line_numbers" }, { en = "Line numbers", fr = "Numéros de ligne" }, { en = "Show line numbers.", fr = "Affiche les numéros de ligne." }),
+			bool({ "editor", "relative_numbers" }, { en = "Relative line numbers", fr = "Numéros relatifs" },
+				{ en = "Numbers count from the cursor line, handy for 5j / 3k.", fr = "Numéros comptés depuis le curseur, pratique pour 5j / 3k." }),
+			{ kind = "number", path = { "editor", "number_accent_every" }, min = 0, max = 20, step = 1,
+				label = { en = "Accent every N lines", fr = "Accent toutes les N lignes" }, help = { en = "Color every Nth line number. 0 = never.", fr = "Colore un numéro sur N. 0 = jamais." } },
+			visual("git_signs", { en = "Git signs", fr = "Signes git" }, { en = "▎ added / changed lines and ▁ removed ones, left of the numbers.", fr = "▎ lignes ajoutées / modifiées et ▁ supprimées, à gauche des numéros." }),
+			bool({ "diagnostics", "signs" }, { en = "Error signs", fr = "Signes d'erreur" }, { en = "Error / warning icons left of the numbers.", fr = "Icônes d'erreur / d'avertissement à gauche des numéros." }),
+			visual("number_gradient", { en = "Number gradient", fr = "Dégradé des numéros" }, { en = "Relative line numbers fade with distance from the cursor.", fr = "Les numéros relatifs s'estompent avec la distance au curseur." }),
+			visual("number_pill", { en = "Current number pill", fr = "Numéro courant en pastille" }, { en = "Number of the cursor line in a filled pill.", fr = "Numéro de la ligne du curseur dans une pastille pleine." }),
+			visual("number_rule", { en = "Number rule", fr = "Trait des numéros" }, { en = "Thin line between the line numbers and the text.", fr = "Trait fin entre les numéros et le texte." }),
+			visual("fold_icons", { en = "Fold icons", fr = "Icônes de pli" }, { en = "▸ ▾ next to folds.", fr = "▸ ▾ à côté des plis." }),
+			heading({ en = "Text area", fr = "Zone de texte" }),
+			visual("indent_guides", { en = "Indent guides", fr = "Guides d'indentation" }, { en = "Vertical lines at each indent level (hlchunk plugin).", fr = "Traits verticaux à chaque niveau d'indentation (plugin hlchunk)." }),
+			visual("block_frame", { en = "Block frame", fr = "Cadre du bloc" }, { en = "Frame around the block the cursor is in (hlchunk plugin).", fr = "Cadre autour du bloc où se trouve le curseur (plugin hlchunk)." }),
+			bool({ "editor", "cursorline" }, { en = "Cursor line", fr = "Ligne du curseur" }, { en = "Highlight the cursor's line (look: Appearance › Cursor line style).", fr = "Met en valeur la ligne du curseur (aspect : Apparence › Style de la ligne du curseur)." }),
+			{ kind = "number", path = { "editor", "color_column" }, min = 0, max = 200, step = 10,
+				label = { en = "Column guide", fr = "Guide de colonne" }, help = { en = "Vertical line at this column (e.g. 80). 0 = off.", fr = "Ligne verticale à cette colonne (ex. 80). 0 = aucune." } },
+			bool({ "editor", "show_invisibles" }, { en = "Show invisibles", fr = "Caractères invisibles" }, { en = "Show tabs → and trailing spaces ·.", fr = "Affiche tabulations → et espaces finaux ·." }),
+			visual("scrollbar", { en = "Scrollbar", fr = "Barre de défilement" }, { en = "Scrollbar on the right, with errors and warnings marked.", fr = "Barre de défilement à droite, avec erreurs et avertissements." }),
+			all_visuals(BARS, true),
+			all_visuals(BARS, false),
+		},
+	},
+	{
+		icon = "\u{f0d0}", color = "Purple",
+		title = { en = "Effects", fr = "Effets" },
+		summary = { en = "editor and window effects", fr = "effets de l'éditeur et des fenêtres" },
+		items = {
+			visual("mode_colors", { en = "Mode colors", fr = "Couleurs du mode" }, { en = "Current line number and cursor line take the mode color.", fr = "Le numéro et la ligne du curseur prennent la couleur du mode." }),
+			visual("dim_inactive", { en = "Dim other windows", fr = "Assombrir les autres fenêtres" }, { en = "Windows you are not in are slightly darker.", fr = "Les fenêtres inactives sont un peu plus sombres." }),
+			visual("cursorline_active_only", { en = "Cursor line: active window", fr = "Ligne du curseur : fenêtre active" }, { en = "Cursor line only in the window you are in.", fr = "Ligne du curseur seulement dans la fenêtre active." }),
+			visual("cursor_word", { en = "Word under cursor", fr = "Mot sous le curseur" }, { en = "Other uses of the word under the cursor are underlined.", fr = "Les autres occurrences du mot sous le curseur sont soulignées." }),
+			visual("yank_fade", { en = "Copy fade", fr = "Fondu de copie" }, { en = "Copied text fades out instead of blinking.", fr = "Le texte copié s'estompe au lieu de clignoter." }),
+			visual("selection_hint", { en = "Selection hint", fr = "Bulle de sélection" }, { en = "“12 lines” pill next to the cursor in Visual mode.", fr = "Pastille « 12 lines » à côté du curseur en mode Visuel." }),
+			visual("color_preview", { en = "Color preview", fr = "Aperçu des couleurs" }, { en = "#RRGGBB colors drawn in their own color.", fr = "Les couleurs #RRGGBB affichées dans leur couleur." }),
+			visual("trailing_whitespace", { en = "Trailing spaces", fr = "Espaces en fin de ligne" }, { en = "Spaces at the end of lines softly highlighted.", fr = "Espaces en fin de ligne légèrement surlignés." }),
+			visual("panel_frames", { en = "Colored frames", fr = "Cadres colorés" }, { en = "Colored frame around MIVN windows.", fr = "Cadre coloré autour des fenêtres MIVN." }),
+			visual("title_brand", { en = "MIVN title chip", fr = "Pastille MIVN" }, { en = "“MIVN” chip in front of window titles.", fr = "Pastille « MIVN » devant les titres des fenêtres." }),
+			visual("key_pills", { en = "Key pills", fr = "Touches en pastilles" }, { en = "Keys drawn as pills in window footers.", fr = "Touches en pastilles en bas des fenêtres." }),
+			visual("menu_icons", { en = "Menu icons", fr = "Icônes des menus" }, { en = "Colored icons in MIVN menus.", fr = "Icônes colorées dans les menus MIVN." }),
+			all_visuals(EFFECTS, true),
+			all_visuals(EFFECTS, false),
+		},
+	},
+	{
+		icon = "\u{f04b}", color = "Yellow",
+		title = { en = "Animations", fr = "Animations" },
+		summary = { en = "motion and transitions", fr = "mouvements et transitions" },
+		items = {
+			bool({ "animations", "enabled" }, { en = "Animations", fr = "Animations" },
+				{ en = "Master switch for every animation outside the dashboard (it has its own).", fr = "Interrupteur général de toutes les animations hors dashboard (il a les siennes)." }),
+			enum({ "animations", "window_open" }, { en = "Window opening", fr = "Ouverture des fenêtres" },
+				{ en = "MIVN windows: grow (unfold around the middle), fade (opaque popups; else grow), slide or off. Text never moves while opening.", fr = "Fenêtres MIVN : grow (se déplie autour du milieu), fade (fenêtres opaques ; sinon grow), slide ou off. Le texte ne bouge pas pendant l'ouverture." }),
+			{ kind = "number", path = { "animations", "duration_ms" }, min = 60, max = 800, step = 20, unit = "ms",
+				label = { en = "Duration", fr = "Durée" }, help = { en = "Length of each transition.", fr = "Durée de chaque transition." } },
+			{ kind = "number", path = { "animations", "fps" }, min = 20, max = 120, step = 10, unit = "fps",
+				label = { en = "Frame rate", fr = "Images par seconde" }, help = { en = "Smoother when higher, lighter when lower.", fr = "Plus fluide si élevé, plus léger si bas." } },
+			bool({ "animations", "title_shimmer" }, { en = "Title shimmer", fr = "Reflet des titres" },
+				{ en = "A band of light sweeps across window titles every few seconds (MIVN and plugin windows).", fr = "Un reflet traverse le titre des fenêtres toutes les quelques secondes (MIVN et plugins)." }),
+			bool({ "animations", "panel_comet" }, { en = "Comet on rules", fr = "Comète sur les séparateurs" },
+				{ en = "A light runs along the separators of MIVN windows, like on the dashboard.", fr = "Une lumière parcourt les séparateurs des fenêtres MIVN, comme sur le dashboard." }),
+			bool({ "animations", "mode_transition" }, { en = "Mode transition", fr = "Transition de mode" },
+				{ en = "The mode pill of the status line lights up, then settles, when the mode changes.", fr = "La pastille du mode s'illumine puis se calme quand le mode change." }),
+			bool({ "animations", "jump_flash" }, { en = "Jump flash", fr = "Éclair de saut" },
+				{ en = "The line glows after a long jump (G, search, go to definition…).", fr = "La ligne s'illumine après un grand saut (G, recherche, aller à la définition…)." }),
+			bool({ "animations", "lsp_spinner" }, { en = "LSP spinner", fr = "Indicateur LSP" },
+				{ en = "Spinner and progress in the status line while a language server works.", fr = "Indicateur animé et progression dans la barre d'état quand un serveur de langage travaille." }),
+			bool({ "animations", "text_decode" }, { en = "Text decode", fr = "Décodage du texte" },
+				{ en = "Window titles decrypt when they appear: glyphs lock into letters from left to right. The text itself shows at once.", fr = "Les titres des fenêtres se déchiffrent à leur apparition : des glyphes deviennent des lettres de gauche à droite. Le contenu s'affiche immédiatement." }),
+			bool({ "animations", "scanline" }, { en = "Scan line", fr = "Ligne de balayage" },
+				{ en = "A scan line runs down MIVN windows once they are open.", fr = "Une ligne de balayage descend dans les fenêtres MIVN une fois ouvertes." }),
+			bool({ "animations", "window_close" }, { en = "Window closing", fr = "Fermeture des fenêtres" },
+				{ en = "A closed MIVN window leaves a frame that folds up quickly (closing never waits).", fr = "Une fenêtre MIVN fermée laisse un cadre qui se replie rapidement (la fermeture n'attend jamais)." }),
+			bool({ "animations", "focus_sweep" }, { en = "Focus sweep", fr = "Balayage au focus" },
+				{ en = "A light runs along the cursor line when you move to another file window.", fr = "Une lumière parcourt la ligne du curseur quand vous passez à une autre fenêtre de fichier." }),
+			bool({ "animations", "typing_glow" }, { en = "Typing glow", fr = "Lueur de frappe" },
+				{ en = "Each typed character glows, then cools down (not Backspace, completion or pastes).", fr = "Chaque caractère tapé s'illumine puis refroidit (pas l'effacement, la complétion ni le collage)." }),
+			bool({ "animations", "search_pulse" }, { en = "Search pulse", fr = "Pulsation de recherche" },
+				{ en = "The match you land on pulses (/ ? n N * #).", fr = "La correspondance atteinte pulse (/ ? n N * #)." }),
+			bool({ "animations", "save_scan" }, { en = "Save scan", fr = "Balayage d'enregistrement" },
+				{ en = "A green scan sweeps the window on :w (not on auto-save).", fr = "Un balayage vert parcourt la fenêtre sur :w (pas à l'enregistrement auto)." }),
+			bool({ "animations", "clock_blink" }, { en = "Clock blink", fr = "Horloge clignotante" },
+				{ en = "The status-line clock's colon blinks every second, like a digital clock.", fr = "Les deux-points de l'horloge clignotent chaque seconde, comme une horloge digitale." }),
+			bool({ "animations", "plugin_toggleterm" }, { en = "Terminal", fr = "Terminal" },
+				{ en = "Floating terminal: its frame deploys horizontally from its center (~170 ms) while the title decodes, and folds back when hidden. The terminal is never resized; you can type at once.", fr = "Terminal flottant : son cadre se déploie horizontalement depuis le centre (~170 ms) pendant que le titre se déchiffre, et se replie quand on le cache. Le terminal n'est jamais redimensionné ; on peut taper tout de suite." }),
+			bool({ "animations", "plugin_oil" }, { en = "Oil explorer", fr = "Explorateur Oil" },
+				{ en = "Floating explorer: its frame lights up, the title decodes on each folder, a scan line runs down each listing.", fr = "Explorateur flottant : le cadre s'illumine, le titre se déchiffre à chaque dossier, un balayage parcourt chaque liste." }),
+			bool({ "animations", "plugin_which_key" }, { en = "which-key", fr = "which-key" },
+				{ en = "Key popup deploys horizontally from its center, fast (~110 ms); its text stays still. Keys answer at once.", fr = "La fenêtre des raccourcis se déploie horizontalement depuis son centre, rapidement (~110 ms) ; son texte ne bouge pas. Les touches répondent immédiatement." }),
+			bool({ "animations", "plugin_telescope" }, { en = "Telescope", fr = "Telescope" },
+				{ en = "The picker opens from its center: the preview slides out from behind the search block, which stays in front (~180 ms). Nothing is resized; you can type at once.", fr = "La recherche s'ouvre depuis son centre : l'aperçu sort de derrière le bloc de recherche, qui reste devant (~180 ms). Rien n'est redimensionné ; on peut taper tout de suite." }),
+			bool({ "animations", "plugin_noice" }, { en = "Command line", fr = "Ligne de commande" },
+				{ en = "The command line's frame lights up briefly (Noice). Typing is never delayed.", fr = "Le cadre de la ligne de commande s'illumine brièvement (Noice). La saisie n'est jamais retardée." }),
+			bool({ "animations", "plugin_lazy" }, { en = "Lazy & Mason", fr = "Lazy et Mason" },
+				{ en = "Plugin and tool manager windows: frame glow and title decode.", fr = "Fenêtres des gestionnaires de plugins et d'outils : cadre lumineux et titre déchiffré." }),
+			bool({ "animations", "plugin_hlchunk" }, { en = "Block frame", fr = "Cadre de bloc" },
+				{ en = "The frame around the current block draws itself (hlchunk; restart needed).", fr = "Le cadre du bloc courant se dessine progressivement (hlchunk ; redémarrage nécessaire)." }, true),
+			bool({ "visuals", "yank_fade" }, { en = "Copy fade", fr = "Fondu de copie" },
+				{ en = "Copied text fades out instead of blinking.", fr = "Le texte copié s'estompe au lieu de clignoter." }),
+			bool({ "editor", "animated_scroll" }, { en = "Animated scroll", fr = "Défilement animé" },
+				{ en = "Ctrl-D / Ctrl-U / Ctrl-F / Ctrl-B glide instead of jumping.", fr = "Ctrl-D / Ctrl-U / Ctrl-F / Ctrl-B glissent au lieu de sauter." }),
+			all_animations(true),
+			all_animations(false),
+		},
+	},
+	{
+		icon = "\u{f009}", color = "Blue",
 		title = { en = "Dashboard", fr = "Dashboard" },
 		summary = { en = "start screen", fr = "écran d'accueil" },
 		items = {
@@ -127,8 +327,17 @@ local sections = {
 			enum({ "dashboard", "layout" }, { en = "Layout", fr = "Disposition" },
 				{ en = "compact: title only, no logo.", fr = "compact : titre seul, sans logo." }),
 			bool({ "dashboard", "show_logo" }, { en = "Show logo", fr = "Afficher le logo" }, { en = "MIVN ASCII logo.", fr = "Logo ASCII MIVN." }),
+			bool({ "dashboard", "panels", "cpu" }, { en = "CPU panel", fr = "Panneau CPU" }, { en = "Processor load and its history (hud style).", fr = "Charge du processeur et son historique (style hud)." }),
+			bool({ "dashboard", "panels", "memory" }, { en = "Memory panel", fr = "Panneau mémoire" }, { en = "Memory and swap in use (hud style).", fr = "Mémoire et swap utilisés (style hud)." }),
+			bool({ "dashboard", "panels", "system" }, { en = "System panel", fr = "Panneau système" }, { en = "System, host, uptime, session, plugins and startup time (hud style).", fr = "Système, hôte, allumage, session, plugins et temps de démarrage (style hud)." }),
+			bool({ "dashboard", "panels", "project" }, { en = "Project panel", fr = "Panneau projet" }, { en = "Folder, git branch, status and last commit (hud style).", fr = "Dossier, branche git, état et dernier commit (style hud)." }),
+			bool({ "dashboard", "panels", "recent_files" }, { en = "Recent files", fr = "Fichiers récents" }, { en = "Last files opened, keys 1-7.", fr = "Derniers fichiers ouverts, touches 1-7." }),
+			bool({ "dashboard", "tip" }, { en = "Tip", fr = "Astuce" }, { en = "A random tip under the panels.", fr = "Une astuce au hasard sous les panneaux." }),
+			bool({ "dashboard", "key_hints" }, { en = "Key hints", fr = "Aide des touches" }, { en = "j k · ⏎ · 1-7 · q reminder at the bottom.", fr = "Rappel j k · ⏎ · 1-7 · q en bas." }),
+			enum({ "dashboard", "meter_colors" }, { en = "Meter colors", fr = "Couleurs des jauges" },
+				{ en = "theme: palette gradient, calm · heat: green → yellow → red with the load.", fr = "theme : dégradé de la palette, sobre · heat : vert → jaune → rouge selon la charge." }),
 			bool({ "dashboard", "animation", "enabled" }, { en = "Animations", fr = "Animations" },
-				{ en = "Logo wave, title glow, light sweep, gliding meters. Stats still refresh every second when off.", fr = "Vague du logo, lueur du titre, balayage, jauges fluides. Désactivé, les stats se mettent quand même à jour chaque seconde." }),
+				{ en = "Opening from the center, logo wave, title glow, light sweep, gliding meters. Stats still refresh every second when off.", fr = "Ouverture depuis le centre, vague du logo, lueur du titre, balayage, jauges fluides. Désactivé, les stats se mettent quand même à jour chaque seconde." }),
 			enum({ "dashboard", "animation", "effect" }, { en = "Effect", fr = "Effet" },
 				{ en = "wave: every effect · glow: no logo wave · off: still.", fr = "wave : tous les effets · glow : sans vague du logo · off : immobile." }),
 			{ kind = "number", path = { "dashboard", "animation", "fps" }, min = 4, max = 30, step = 2, unit = "fps",
@@ -140,6 +349,7 @@ local sections = {
 		},
 	},
 	{
+		icon = "\u{f044}", color = "Green",
 		title = { en = "Editing", fr = "Édition" },
 		summary = { en = "auto-save, keys", fr = "sauvegarde, touches" },
 		items = {
@@ -147,8 +357,6 @@ local sections = {
 				{ en = "Saves after you stop typing, never in Insert mode.", fr = "Enregistre quand vous arrêtez de taper, jamais en mode Insertion." }),
 			{ kind = "number", path = { "autosave", "delay_ms" }, min = 50, max = 2000, step = 50, unit = "ms",
 				label = { en = "Auto-save delay", fr = "Délai de sauvegarde" }, help = { en = "Wait before saving.", fr = "Attente avant d'enregistrer." } },
-			bool({ "key_history", "enabled" }, { en = "Key history", fr = "Historique des touches" },
-				{ en = "Recent keys on the right of the status line.", fr = "Touches récentes à droite de la barre d'état." }),
 			{ kind = "number", path = { "key_history", "size" }, min = 1, max = 100, step = 1,
 				label = { en = "Keys remembered", fr = "Touches mémorisées" }, help = { en = "Length of the key history.", fr = "Longueur de l'historique." } },
 			bool({ "navigation", "disable_arrow_keys" }, { en = "Disable arrow keys", fr = "Désactiver les flèches" },
@@ -156,12 +364,10 @@ local sections = {
 		},
 	},
 	{
+		icon = "\u{e7c5}", color = "Purple",
 		title = { en = "Editor", fr = "Éditeur" },
 		summary = { en = "lines, indent, search", fr = "lignes, indentation, recherche" },
 		items = {
-			bool({ "editor", "relative_numbers" }, { en = "Relative line numbers", fr = "Numéros relatifs" },
-				{ en = "Numbers count from the cursor line, handy for 5j / 3k.", fr = "Numéros comptés depuis le curseur, pratique pour 5j / 3k." }),
-			bool({ "editor", "cursorline" }, { en = "Cursor line", fr = "Ligne du curseur" }, { en = "Highlight the cursor's line (look: Appearance › Cursor line style).", fr = "Met en valeur la ligne du curseur (aspect : Apparence › Style de la ligne du curseur)." }),
 			bool({ "editor", "wrap" }, { en = "Wrap long lines", fr = "Retour à la ligne" }, { en = "Long lines continue on the next screen line.", fr = "Les longues lignes continuent sur la ligne suivante." }),
 			{ kind = "number", path = { "editor", "scrolloff" }, min = 0, max = 30, step = 1,
 				label = { en = "Scroll margin", fr = "Marge de défilement" }, help = { en = "Lines kept visible above and below the cursor.", fr = "Lignes gardées visibles autour du curseur." } },
@@ -176,12 +382,6 @@ local sections = {
 			bool({ "editor", "highlight_yank" }, { en = "Flash copied text", fr = "Surligner la copie" }, { en = "Briefly highlight what you yank.", fr = "Surligne brièvement le texte copié." }),
 			bool({ "editor", "restore_cursor" }, { en = "Remember position", fr = "Mémoriser la position" }, { en = "Reopen files where you left them.", fr = "Rouvre les fichiers là où vous étiez." }),
 			bool({ "editor", "trim_whitespace" }, { en = "Trim trailing spaces", fr = "Supprimer les espaces finaux" }, { en = "Remove trailing spaces on save.", fr = "Supprime les espaces en fin de ligne à l'enregistrement." }),
-			bool({ "editor", "line_numbers" }, { en = "Line numbers", fr = "Numéros de ligne" }, { en = "Show line numbers.", fr = "Affiche les numéros de ligne." }),
-			{ kind = "number", path = { "editor", "number_accent_every" }, min = 0, max = 20, step = 1,
-				label = { en = "Accent every N lines", fr = "Accent toutes les N lignes" }, help = { en = "Color every Nth line number. 0 = never.", fr = "Colore un numéro sur N. 0 = jamais." } },
-			{ kind = "number", path = { "editor", "color_column" }, min = 0, max = 200, step = 10,
-				label = { en = "Column guide", fr = "Guide de colonne" }, help = { en = "Vertical line at this column (e.g. 80). 0 = off.", fr = "Ligne verticale à cette colonne (ex. 80). 0 = aucune." } },
-			bool({ "editor", "show_invisibles" }, { en = "Show invisibles", fr = "Caractères invisibles" }, { en = "Show tabs → and trailing spaces ·.", fr = "Affiche tabulations → et espaces finaux ·." }),
 			bool({ "editor", "animated_scroll" }, { en = "Animated scrolling", fr = "Défilement animé" },
 				{ en = "Ctrl-D / Ctrl-U / Ctrl-F / Ctrl-B glide instead of jumping.", fr = "Ctrl-D / Ctrl-U / Ctrl-F / Ctrl-B glissent au lieu de sauter." }),
 			bool({ "editor", "smooth_scroll" }, { en = "Smooth scroll", fr = "Défilement fluide" }, { en = "Scroll wrapped lines screen line by screen line.", fr = "Fait défiler les lignes longues ligne d'écran par ligne d'écran." }),
@@ -200,8 +400,9 @@ local sections = {
 		},
 	},
 	{
-		title = { en = "Diagnostics & status bar", fr = "Diagnostics et barre d'état" },
-		summary = { en = "errors, bottom bar", fr = "erreurs, barre du bas" },
+		icon = "\u{f0e4}", color = "Yellow",
+		title = { en = "Diagnostics", fr = "Diagnostics" },
+		summary = { en = "errors in the code", fr = "erreurs dans le code" },
 		items = {
 			bool({ "diagnostics", "virtual_text" }, { en = "Inline errors", fr = "Erreurs en ligne" }, { en = "Show diagnostics at the end of the line.", fr = "Affiche les diagnostics en fin de ligne." }),
 			bool({ "diagnostics", "underline" }, { en = "Underline errors", fr = "Souligner les erreurs" }, { en = "Underline the faulty code.", fr = "Souligne le code fautif." }),
@@ -210,12 +411,10 @@ local sections = {
 			bool({ "diagnostics", "severity_sort" }, { en = "Errors first", fr = "Erreurs d'abord" }, { en = "Errors drawn above warnings.", fr = "Les erreurs passent devant les avertissements." }),
 			enum({ "diagnostics", "min_severity" }, { en = "Minimum severity", fr = "Gravité minimale" },
 				{ en = "Hide diagnostics below this level.", fr = "Masque les diagnostics en dessous de ce niveau." }),
-			enum({ "statusline", "file_name" }, { en = "Status bar file name", fr = "Nom du fichier (barre)" },
-				{ en = "name, path in the project, or full path.", fr = "nom, chemin dans le projet, ou chemin complet." }),
-			bool({ "statusline", "show_position" }, { en = "Status bar position", fr = "Position (barre)" }, { en = "line:column on the right of the status bar.", fr = "ligne:colonne à droite de la barre d'état." }),
 		},
 	},
 	{
+		icon = "\u{f121}", color = "Blue",
 		title = { en = "Languages", fr = "Langages" },
 		summary = { en = "language servers", fr = "serveurs de langage" },
 		items = {
@@ -235,6 +434,7 @@ local sections = {
 		},
 	},
 	{
+		icon = "\u{f12e}", color = "Green",
 		title = { en = "Plugins", fr = "Extensions" },
 		summary = { en = "on / off  ⟳", fr = "activer  ⟳" },
 		items = {
@@ -247,7 +447,7 @@ local sections = {
 			plugin("telescope", { en = "Search files, text, buffers, Git.", fr = "Recherche de fichiers, texte, buffers, Git." }),
 			plugin("oil", { en = "Edit folders like a text file.", fr = "Éditer les dossiers comme un fichier texte." }),
 			plugin("toggleterm", { en = "Floating terminal (<Space>ot).", fr = "Terminal flottant (<Espace>ot)." }),
-			plugin("undotree", { en = "Edit history (<Space>u).", fr = "Historique des modifications (<Espace>u)." }),
+			plugin("undotree", { en = "Undo history panel, MIVN's own (<Space>u).", fr = "Panneau d'historique des modifications, propre à MIVN (<Espace>u)." }),
 			plugin("auto_session", { en = "Save and restore sessions per folder.", fr = "Sessions par dossier." }),
 			plugin("treesitter", { en = "Syntax highlighting and indentation.", fr = "Coloration syntaxique et indentation." }),
 			plugin("lsp", { en = "Language servers (see Languages).", fr = "Serveurs de langage (voir Langages)." }),
@@ -261,6 +461,7 @@ local sections = {
 		},
 	},
 	{
+		icon = "\u{f013}", color = "Red",
 		title = { en = "Advanced", fr = "Avancé" },
 		summary = { en = "updates, plugin options", fr = "mises à jour, options" },
 		items = {
@@ -389,7 +590,7 @@ local function display(item)
 		local shown = #value > 24 and (value:sub(1, 23) .. "…") or value
 		return { { "“" .. shown .. "”", "MivnPanelValue" } }
 	end
-	return { { "↵", "MivnPanelKey" } }
+	return { { " ⏎ ", "MivnPanelKey" } }
 end
 
 local function build(width, open)
@@ -410,13 +611,45 @@ local function build(width, open)
 		return row
 	end
 	-- Left part, dotted leader, right part: like the leaderboard rows.
-	local function row_with_value(left, right, label_col)
-		local used = 0
-		for _, segment in ipairs(left) do
-			used = used + width_of(segment[1])
+	-- Too long for the window (narrow terminal, long translation): the longest
+	-- text segment of the row is shortened with "…" so the row always fits.
+	local function shorten(segments, excess)
+		local longest
+		for _, segment in ipairs(segments) do
+			if segment[2] and segment[2] ~= "MivnPanelRule" and (not longest or width_of(segment[1]) > width_of(longest[1])) then
+				longest = segment
+			end
 		end
-		for _, segment in ipairs(right) do
-			used = used + width_of(segment[1])
+		if not longest then
+			return
+		end
+		local keep = math.max(width_of(longest[1]) - excess - 1, 0)
+		local cut = vim.fn.strcharpart(longest[1], 0, keep)
+		while width_of(cut) > keep do
+			cut = vim.fn.strcharpart(cut, 0, vim.fn.strchars(cut) - 1)
+		end
+		longest[1] = keep > 0 and (cut .. "…") or ""
+	end
+	local function row_with_value(left, right, label_col)
+		local function measure()
+			local used = 0
+			for _, segment in ipairs(left) do
+				used = used + width_of(segment[1])
+			end
+			for _, segment in ipairs(right) do
+				used = used + width_of(segment[1])
+			end
+			return used
+		end
+		local used = measure()
+		for pass = 1, 2 do
+			local excess = used + 3 - (width - padding)
+			if excess <= 0 then
+				break
+			end
+			-- Shorten the right part (summary / value) first, then the label.
+			shorten((pass == 1 and #right > 0) and right or left, excess)
+			used = measure()
 		end
 		local leader = math.max(width - padding - used - 2, 1)
 		local segments = vim.list_extend(left, { { " " }, { string.rep("·", leader), "MivnPanelRule" }, { " " } })
@@ -433,27 +666,36 @@ local function build(width, open)
 		local hovered = #rows + 1 == state.hovered
 		local is_open = open == section_index
 		local left = {
-			{ pad }, { hovered and "▸" or " ", "MivnPanelMarker" }, { " " },
-			{ tostring(section_index), "MivnPanelMuted" }, { "  " },
-			{ is_open and "▾ " or "▸ ", is_open and "MivnPanelSectionOpen" or "MivnPanelMuted" },
+			{ pad }, { hovered and "▌" or " ", "MivnPanelMarker" }, { section_index < 10 and "  " or " " },
+			{ " " .. section_index .. " ", hovered and "MivnPanelKeyActive" or "MivnPanelKey" }, { "  " },
 		}
+		if require("mivn.settings").current().visuals.menu_icons then
+			vim.list_extend(left, { { section.icon, "DashboardIcon" .. section.color }, { "  " } })
+		end
 		local col = 0
 		for _, segment in ipairs(left) do
 			col = col + #segment[1]
 		end
 		table.insert(left, { tr(section.title), is_open and "MivnPanelSectionOpen" or "MivnPanelSection" })
-		local segments = row_with_value(left, { { tr(section.summary), "MivnPanelSubtle" } })
+		local segments = row_with_value(left, {
+			{ tr(section.summary), "MivnPanelSubtle" },
+			{ is_open and " ▾" or " ▸", is_open and "MivnPanelSectionOpen" or "MivnPanelMuted" },
+		})
 		local row = add(segments, hovered and "MivnPanelHover" or nil)
 		rows[#rows + 1] = { row = row, col = col, section = section_index }
 
 		if is_open then
 			for _, item in ipairs(section.items) do
-				local item_hovered = #rows + 1 == state.hovered
-				local item_left = { { pad .. "      " }, { item_hovered and "▸" or " ", "MivnPanelMarker" }, { " " } }
-				local item_col = #item_left[1][1] + #item_left[2][1] + 1
-				table.insert(item_left, { tr(item.label), "MivnPanelLabel" })
-				local item_row = add(row_with_value(item_left, display(item)), item_hovered and "MivnPanelHover" or nil)
-				rows[#rows + 1] = { row = item_row, col = item_col, section = section_index, item = item }
+				if item.kind == "heading" then
+					add({ { pad .. "     " }, { tr(item.label), "MivnPanelSectionOpen" } })
+				else
+					local item_hovered = #rows + 1 == state.hovered
+					local item_left = { { pad .. "      " }, { item_hovered and "▌" or " ", "MivnPanelMarker" }, { " " } }
+					local item_col = #item_left[1][1] + #item_left[2][1] + 1
+					table.insert(item_left, { tr(item.label), "MivnPanelLabel" })
+					local item_row = add(row_with_value(item_left, display(item)), item_hovered and "MivnPanelHover" or nil)
+					rows[#rows + 1] = { row = item_row, col = item_col, section = section_index, item = item }
+				end
 			end
 			add({})
 		end
@@ -462,11 +704,11 @@ local function build(width, open)
 	-- Feedback: a standalone, highlighted row under the sections.
 	add({})
 	local feedback_hovered = #rows + 1 == state.hovered
-	local feedback_left = { { pad }, { feedback_hovered and "▸" or " ", "MivnPanelMarker" }, { " " } }
+	local feedback_left = { { pad }, { feedback_hovered and "▌" or " ", "MivnPanelMarker" }, { " " } }
 	local feedback_col = #pad + #feedback_left[2][1] + 1
 	local feedback_label = " ✉  " .. tr(text.feedback) .. " "
 	table.insert(feedback_left, { feedback_label, "MivnPanelFeedback" })
-	local feedback_row = add(row_with_value(feedback_left, { { "m", "MivnPanelKey" } }), feedback_hovered and "MivnPanelHover" or nil)
+	local feedback_row = add(row_with_value(feedback_left, { { " m ", "MivnPanelKey" } }), feedback_hovered and "MivnPanelHover" or nil)
 	rows[#rows + 1] = { row = feedback_row, col = feedback_col, feedback = true }
 
 	add({})
@@ -490,7 +732,8 @@ local function build(width, open)
 		end
 	elseif current then
 		local section = sections[current.section]
-		add({ { pad }, { #section.items .. "  ·  " .. tr(section.summary), "MivnPanelSubtle" } })
+		local count = #vim.tbl_filter(function(item) return item.kind ~= "heading" end, section.items)
+		add({ { pad }, { count .. "  ·  " .. tr(section.summary), "MivnPanelSubtle" } })
 	end
 	while #lines - help_start < 3 do
 		add({})
@@ -502,9 +745,55 @@ local function is_open()
 	return view and vim.api.nvim_win_is_valid(view.win) and vim.api.nvim_buf_is_valid(view.buf)
 end
 
+local geometry -- defined below (needs build)
+local resizing
+
+-- Follows the content height when a section opens or closes: glides with
+-- animations on, jumps otherwise.
+local function fit_height()
+	local target = geometry()
+	local current = vim.api.nvim_win_get_height(view.win)
+	if target.height == current or target.width ~= view.width then
+		return
+	end
+	if resizing then
+		resizing:stop()
+	end
+	local win = view.win
+	if float.opening[win] then
+		-- Still opening: grow straight to the new size.
+		float.opening[win](float.center(target.width, target.height))
+		return
+	end
+	local function place(height)
+		local layout = float.center(target.width, height)
+		vim.api.nvim_win_set_config(win, { relative = "editor", row = layout.row, col = layout.col, width = layout.width, height = height })
+	end
+	local animate = require("mivn.ui.animate")
+	if not animate.on() then
+		return place(target.height)
+	end
+	resizing = animate.run(math.min(animate.duration(), 220), function(p)
+		if not vim.api.nvim_win_is_valid(win) then
+			error("closed")
+		end
+		place(math.floor(current + (target.height - current) * p + 0.5))
+	end, function()
+		resizing = nil
+		if is_open() then
+			local cursor = vim.api.nvim_win_get_cursor(win)
+			vim.api.nvim_win_call(win, function() vim.fn.winrestview({ topline = 1 }) end)
+			pcall(vim.api.nvim_win_set_cursor, win, cursor)
+		end
+	end)
+end
+
 local function render()
 	if not is_open() then
 		return
+	end
+	if view.opened then
+		fit_height()
 	end
 	local lines, marks, rows = build(view.width, state.open)
 	view.rows = rows
@@ -593,14 +882,11 @@ local function jump_section(step)
 end
 
 -- Tallest possible panel (largest section open), so the window never resizes.
-local function geometry()
+-- Window fitted to its content (the open section included), centered.
+function geometry()
 	local columns, lines = vim.o.columns, vim.o.lines - vim.o.cmdheight - 1
 	local width = math.max(math.min(72, columns - 6), math.min(columns - 2, 40))
-	local tallest = 0
-	for index in ipairs(sections) do
-		tallest = math.max(tallest, #(build(width, index)))
-	end
-	return float.center(width, math.max(math.min(tallest, lines - 4), 5))
+	return float.center(width, math.max(math.min(#(build(width, state.open)), lines - 4), 5))
 end
 
 local function footer(width)
@@ -628,7 +914,7 @@ local function map_keys(buf)
 		map("<Right>", function() activate(1) end, "next value")
 		map("<Left>", function() activate(-1) end, "previous value")
 	end
-	for index = 1, #sections do
+	for index = 1, math.min(#sections, 9) do
 		map(tostring(index), function()
 			state.open = nil
 			toggle_section(index)
@@ -671,6 +957,7 @@ function M.open()
 	view = { buf = buf, win = win, width = layout.width, rows = {} }
 	map_keys(buf)
 	render()
+	view.opened = true -- later renders follow the content height (fit_height)
 
 	vim.api.nvim_create_autocmd("CursorMoved", {
 		group = group,

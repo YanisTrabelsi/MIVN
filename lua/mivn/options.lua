@@ -11,14 +11,17 @@ local severities = { hint = vim.diagnostic.severity.HINT, info = vim.diagnostic.
 
 -- Window-local options from `editor`, for file windows. They are also set
 -- globally, so new windows start with them.
-local function window_options(editor)
+local function window_options(config)
+	local editor = config.editor
 	return {
 		number = editor.line_numbers,
-		relativenumber = editor.relative_numbers,
+		relativenumber = editor.line_numbers and editor.relative_numbers, -- no numbers at all when off
 		cursorline = editor.cursorline,
 		wrap = editor.wrap,
 		colorcolumn = editor.color_column > 0 and tostring(editor.color_column) or "",
-		signcolumn = "yes:1", -- room for diagnostic signs, drawn by ui/statuscolumn.lua
+		-- Room for diagnostic signs (drawn by ui/statuscolumn.lua); without them, a
+		-- column only when something else has a sign (breakpoints).
+		signcolumn = config.diagnostics.signs and "yes:1" or "auto:1",
 		list = editor.show_invisibles,
 		spell = editor.spell,
 		smoothscroll = editor.smooth_scroll,
@@ -34,22 +37,27 @@ end
 --   other     (help, Oil, quickfix…) numbers, but no guides or spelling
 --   drawn     (floating windows, dashboard) no guides or spelling; the rest is
 --             the window's own look
-local plain = { colorcolumn = "", list = false, spell = false, signcolumn = "no" }
+local plain = { colorcolumn = "", list = false, spell = false, signcolumn = "no", winbar = "" }
 
 local function options_for(win)
 	local buf = vim.api.nvim_win_get_buf(win)
 	if vim.api.nvim_win_get_config(win).relative ~= "" or vim.bo[buf].filetype == "dashboard" then
 		return plain
 	end
-	local editor = require("mivn.settings").current().editor
+	local config = require("mivn.settings").current()
+	local editor = config.editor
 	local buftype = vim.bo[buf].buftype
 	if buftype == "" then
-		return window_options(editor)
+		-- winbar is set per file window only: never globally, or floats would get it.
+		return vim.tbl_extend("force", window_options(config), {
+			winbar = config.visuals.winbar and require("mivn.ui.winbar").expression or "",
+			cursorline = editor.cursorline and (not config.visuals.cursorline_active_only or win == vim.api.nvim_get_current_win()),
+		})
 	end
 	local terminal = buftype == "terminal"
 	return vim.tbl_extend("force", plain, {
 		number = not terminal and editor.line_numbers,
-		relativenumber = not terminal and editor.relative_numbers,
+		relativenumber = not terminal and editor.line_numbers and editor.relative_numbers,
 		statuscolumn = terminal and "" or statuscolumn,
 		statusline = statusline,
 	})
@@ -70,6 +78,8 @@ function M.apply()
 	local config = require("mivn.settings").current()
 	local editor, diagnostics = config.editor, config.diagnostics
 
+	vim.o.laststatus = config.visuals.statusline and 3 or 0 -- one global status line, or none
+	vim.o.showtabline = config.visuals.tabline and 1 or 0 -- tab bar: only with several tabs
 	vim.o.scrolloff = editor.scrolloff
 	vim.o.clipboard = editor.system_clipboard and "unnamedplus" or ""
 	vim.o.mouse = editor.mouse and "nvi" or ""
@@ -83,6 +93,9 @@ function M.apply()
 	vim.o.timeoutlen = editor.timeout_ms
 	vim.o.updatetime = editor.update_time_ms
 	vim.o.listchars = "tab:→ ,trail:·,nbsp:␣,extends:›,precedes:‹"
+	vim.opt.fillchars = config.visuals.fold_icons
+		and { eob = " ", fold = " ", foldopen = "\u{f0d7}", foldclose = "\u{f0da}", foldsep = " ", diff = "╱" }
+		or { eob = " " }
 	-- Global defaults for new buffers, and the current buffer (filetype plugins may override).
 	for _, scope in ipairs({ vim.go, vim.bo }) do
 		scope.tabstop = editor.tab_width
@@ -93,7 +106,7 @@ function M.apply()
 		vim.cmd.nohlsearch()
 	end
 	-- New windows inherit the global values.
-	for name, value in pairs(window_options(editor)) do
+	for name, value in pairs(window_options(config)) do
 		vim.go[name] = value
 	end
 	for _, win in ipairs(vim.api.nvim_list_wins()) do
@@ -123,7 +136,7 @@ function M.apply()
 		-- Lines under the code replace the end-of-line message, never both.
 		virtual_text = diagnostics.virtual_text and not diagnostics.virtual_lines and { spacing = 2, prefix = prefix, severity = minimum } or false,
 		virtual_lines = diagnostics.virtual_lines and { severity = minimum } or false,
-		signs = { text = icons },
+		signs = diagnostics.signs and { text = icons } or false,
 		float = { border = require("mivn.ui.style").border(), source = "if_many", header = "", prefix = "" },
 		underline = diagnostics.underline and { severity = minimum } or false,
 		update_in_insert = diagnostics.update_in_insert,
@@ -146,8 +159,6 @@ function M.setup()
 	vim.opt.termguicolors = true
 	vim.opt.cmdheight = 0
 	vim.opt.showmode = false -- the status line shows the mode
-	vim.opt.laststatus = 3 -- one global status line
-	vim.opt.fillchars = { eob = " " }
 	local undodir = vim.fn.stdpath("data") .. "/undodir"
 	vim.fn.mkdir(undodir, "p")
 	vim.o.undodir = undodir
@@ -164,6 +175,20 @@ function M.setup()
 		callback = function()
 			local win = vim.api.nvim_get_current_win()
 			vim.schedule(function() M.apply_window(win) end)
+		end,
+	})
+	-- Some plugins (Oil) set the buffer type only after BufEnter, just before the
+	-- filetype: look at their windows again then, or they keep the file look.
+	vim.api.nvim_create_autocmd("FileType", {
+		group = group,
+		callback = function(event)
+			vim.schedule(function()
+				if vim.api.nvim_buf_is_valid(event.buf) then
+					for _, win in ipairs(vim.fn.win_findbuf(event.buf)) do
+						M.apply_window(win)
+					end
+				end
+			end)
 		end,
 	})
 end

@@ -4,7 +4,7 @@
 local M = {}
 
 M.choices = {
-	borders = { "rounded", "single", "double", "bold", "solid" },
+	borders = { "rounded", "single", "double", "bold", "solid", "brackets" },
 	titles = { "pill", "text" },
 	statusline = { "pills", "powerline", "blocks", "minimal" },
 	tabline = { "pills", "powerline", "blocks", "minimal" },
@@ -23,10 +23,16 @@ function M.get(name)
 	return styles and styles[name] or M.choices[name][1]
 end
 
--- Border for nvim_open_win / plugin options.
+-- Border for nvim_open_win / plugin options: a built-in name, or 8 characters
+-- (nvim order: top-left, top, top-right, right, bottom-right, bottom, bottom-left,
+-- left) for MIVN's own styles.
 ---@return any
 function M.border()
-	return M.get("borders")
+	local name = M.get("borders")
+	if name == "brackets" then
+		return { "┌", " ", "┐", " ", "┘", " ", "└", " " }
+	end
+	return name
 end
 
 -- Same border as 8 characters (Telescope's borderchars order: top, right, bottom,
@@ -37,9 +43,10 @@ local chars = {
 	double = { "═", "║", "═", "║", "╔", "╗", "╝", "╚" },
 	bold = { "━", "┃", "━", "┃", "┏", "┓", "┛", "┗" },
 	solid = { " ", " ", " ", " ", " ", " ", " ", " " },
+	brackets = { " ", " ", " ", " ", "┌", "┐", "┘", "└" }, -- corner marks only (HUD)
 }
 function M.borderchars()
-	return vim.deepcopy(chars[M.border()] or chars.rounded)
+	return vim.deepcopy(chars[M.get("borders")] or chars.rounded)
 end
 
 -- Ends of a status/tab bar segment. side = "left" (segment on the left of the bar)

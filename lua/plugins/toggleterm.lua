@@ -54,6 +54,8 @@ return {
 						footer = hints(), footer_pos = "center",
 					})
 					vim.wo[win].winhighlight = "Normal:ToggleTermNormalFloat,NormalFloat:ToggleTermNormalFloat,FloatBorder:ToggleTermFloatBorder"
+					-- Opening motion now, before the first redraw (ui/visuals/plugins.lua).
+					require("mivn.ui.visuals.plugins").attach(win, "toggleterm")
 				end
 			end,
 		}

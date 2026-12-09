@@ -188,7 +188,7 @@ local function build(contributors, width)
 	local rank_width = #tostring(#contributors)
 	for index, person in ipairs(contributors) do
 		local hovered, selected = index == state.hovered, index == state.selected
-		local marker = hovered and "▸" or selected and "•" or " "
+		local marker = hovered and "▌" or selected and "•" or " "
 		local rank = string.rep(" ", rank_width - #tostring(index)) .. index
 		local icon = person.icon or "•"
 		local prefix = { { pad }, { marker, selected and not hovered and "MivnLeaderboardAccent" or "MivnLeaderboardMarker" },

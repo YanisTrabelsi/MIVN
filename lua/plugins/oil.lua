@@ -116,6 +116,8 @@ return {
 						border = float_options.border or require("mivn.ui.style").border(),
 						footer = footer(), footer_pos = "center",
 					})
+					-- Opening motion now, before the first redraw (ui/visuals/plugins.lua).
+					require("mivn.ui.visuals.plugins").attach(win, "oil")
 					-- Oil changes the title right after this event: redraw the whole window
 					-- once it has, so no piece of the previous title stays on screen.
 					vim.schedule(function()

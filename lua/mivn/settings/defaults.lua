@@ -24,7 +24,11 @@ return {
 		style = "hud",
 		layout = "centered",
 		show_logo = true,
+		meter_colors = "theme",
 		title = "MIVN your editor",
+		-- Parts of the start screen (the menu always stays).
+		panels = { cpu = true, memory = true, system = true, project = true, recent_files = true },
+		tip = true, key_hints = true,
 		animation = { enabled = true, effect = "wave", fps = 12, period_ms = 9000, width = 3 },
 	},
 	autosave = { enabled = true, delay_ms = 200 },
@@ -41,9 +45,32 @@ return {
 	},
 	diagnostics = {
 		virtual_text = true, virtual_lines = false, underline = true, update_in_insert = false,
-		severity_sort = false, min_severity = "hint",
+		severity_sort = false, min_severity = "hint", signs = true,
 	},
 	statusline = { file_name = "name", show_position = true },
+	-- Motion outside the dashboard (which has its own `dashboard.animation`).
+	animations = {
+		enabled = true, window_open = "grow", duration_ms = 180, fps = 60,
+		title_shimmer = true, panel_comet = true, mode_transition = true, jump_flash = true, lsp_spinner = true,
+		text_decode = true, scanline = true, window_close = true, focus_sweep = true, typing_glow = true,
+		search_pulse = true, save_scan = true, clock_blink = true,
+		-- Plugin windows (ui/visuals/plugins.lua).
+		plugin_toggleterm = true, plugin_oil = true, plugin_which_key = true, plugin_telescope = true,
+		plugin_noice = true, plugin_lazy = true, plugin_hlchunk = true,
+	},
+	-- Visual elements, each on its own switch (settings → Interface / Effects).
+	visuals = {
+		statusline = true, status_mode = true, status_file = true, git_branch = true, status_diagnostics = true, file_type = true,
+		status_segments = true, mode_icons = true, path_tones = true, git_diff = true, lsp_servers = true, macro_indicator = true,
+		search_count = true, selection_count = true, clock = true, scroll_gauge = true,
+		tabline = true, tab_icons = true, tab_counter = true,
+		winbar_path = true, winbar_diagnostics = true,
+		git_signs = true, number_gradient = true, number_pill = true, number_rule = true, fold_icons = true, winbar = true, scrollbar = true,
+		indent_guides = true, block_frame = true,
+		mode_colors = true, dim_inactive = true, cursorline_active_only = true, cursor_word = true,
+		yank_fade = true, selection_hint = true, color_preview = true, trailing_whitespace = false,
+		panel_frames = true, title_brand = true, key_pills = true, menu_icons = true,
+	},
 	languages = {
 		assembly = true, c = true, cpp = true, python = true, bash = true, lua = true,
 		javascript = true, typescript = true, html = true, css = true,

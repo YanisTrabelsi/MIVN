@@ -23,7 +23,7 @@ return {
 			{ "<leader>d", "Debug (Python)", " ", "red", "python_debug" },
 			{ "<leader>f", "Find", " ", "green", "telescope" },
 			{ "<leader>g", "Git", " ", "orange", "telescope" },
-			{ "<leader>l", "Language", " ", "purple", "lsp" },
+			{ "<leader>l", "Language", " ", "purple" }, -- diagnostics work without LSP
 			{ "<leader>o", "Open", " ", "yellow" },
 			{ "<leader>q", "Quit", " ", "red" },
 			{ "<leader>s", "Sessions", " ", "cyan", "auto_session" },
@@ -60,5 +60,24 @@ return {
 		}
 		setup = vim.tbl_deep_extend("force", setup, options.setup or {})
 		require("which-key").setup(setup)
+
+		-- which-key opens its popup with every event ignored: hook its window class
+		-- so the popup gets MIVN's motion (animations.plugin_which_key).
+		local ok, Win = pcall(require, "which-key.win")
+		if ok and type(Win.show) == "function" and not Win.mivn_hooked then
+			Win.mivn_hooked = true
+			local show = Win.show
+			-- Runs right after which-key places a window and before it draws it, so
+			-- the opening's first frame is already on screen (ui/visuals/plugins.lua).
+			Win.show = function(self, ...)
+				local existed = self.win and vim.api.nvim_win_is_valid(self.win)
+				local result = show(self, ...)
+				local win = self.win
+				if win and vim.api.nvim_win_is_valid(win) and require("mivn.ui.animate").on("plugin_which_key") then
+					require("mivn.ui.visuals.plugins").which_key(win, not existed)
+				end
+				return result
+			end
+		end
 	end,
 }

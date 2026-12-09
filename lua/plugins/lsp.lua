@@ -2,6 +2,9 @@
 -- (in the background, see mivn/lsp.lua). nvim-lspconfig provides the default
 -- configuration of each server. Options: plugin_options.lsp.
 local settings = require("mivn.settings")
+-- cmp-nvim-lsp only with the completion menu: on its own it hooks InsertEnter
+-- and requires nvim-cmp, which is not there when completion is off.
+local completion = settings.plugin_enabled("completion")
 
 return {
 	{
@@ -10,7 +13,7 @@ return {
 		-- Before the first file is read, so its FileType event finds the servers enabled.
 		event = { "BufReadPre", "BufNewFile" },
 		cmd = "LspInfo",
-		dependencies = { "hrsh7th/cmp-nvim-lsp" },
+		dependencies = completion and { "hrsh7th/cmp-nvim-lsp" } or nil,
 		config = function()
 			local lsp = require("mivn.lsp")
 			local options = settings.plugin_options("lsp")
@@ -35,7 +38,7 @@ return {
 			end
 
 			local capabilities = vim.tbl_deep_extend("force",
-				require("cmp_nvim_lsp").default_capabilities(), table_or_empty(options.capabilities))
+				completion and require("cmp_nvim_lsp").default_capabilities() or {}, table_or_empty(options.capabilities))
 			vim.lsp.config("*", { capabilities = capabilities })
 
 			-- MIVN defaults per server; user options are merged on top.

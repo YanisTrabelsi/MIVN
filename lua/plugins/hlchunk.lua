@@ -1,6 +1,8 @@
 -- Indent guides and a highlighted frame around the current block.
 -- Guide character: styles.indent. Options: plugin_options.hlchunk. hlchunk skips
 -- special buffers (dashboard, help, terminals, Oil…) by itself.
+-- visuals.indent_guides / visuals.block_frame turn each part on or off live
+-- (hlchunk's :EnableHL… / :DisableHL… commands).
 return {
 	"shellRaining/hlchunk.nvim",
 	enabled = require("mivn.settings").plugin_enabled("hlchunk"),
@@ -23,6 +25,9 @@ return {
 					right_arrow = "─",
 				},
 				textobject = "",
+				-- animations.plugin_hlchunk: the frame draws itself (delay 0 = instant).
+				delay = require("mivn.ui.animate").on("plugin_hlchunk") and 300 or 0,
+				duration = math.max(require("mivn.settings").current().animations.duration_ms, 100),
 				max_file_size = options.max_file_size or (1024 * 1024),
 				error_sign = false,
 			},
@@ -46,6 +51,21 @@ return {
 		}
 		setup = vim.tbl_deep_extend("force", setup, options.setup or {})
 		require("hlchunk").setup(setup)
+
+		-- The parts allowed by plugin_options exist from the start; the visuals
+		-- switches show or hide them.
+		local function apply()
+			local visuals = require("mivn.settings").current().visuals
+			for command, shown in pairs({ Chunk = visuals.block_frame, LineNum = visuals.block_frame, Indent = visuals.indent_guides }) do
+				pcall(vim.cmd, (shown and "EnableHL" or "DisableHL") .. command)
+			end
+		end
+		apply()
+		vim.api.nvim_create_autocmd("User", {
+			group = vim.api.nvim_create_augroup("MivnHlchunk", { clear = true }),
+			pattern = "MivnSettingsReloaded",
+			callback = apply,
+		})
 
 	end,
 }

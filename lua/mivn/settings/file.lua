@@ -11,14 +11,24 @@ end
 
 -- Line number of `path` (e.g. { "editor", "wrap" }) in `lines`, found by tracking
 -- `key = {` nesting. The outer `return {` is not part of any path.
-function M.find_line(lines, path)
+-- With `header`, finds the `key = {` line that opens the table at `path` instead
+-- ({} = the `return {` line).
+function M.find_line(lines, path, header)
+	if header and #path == 0 then
+		for index, line in ipairs(lines) do
+			if line:match("^%s*return%s*{") then
+				return index
+			end
+		end
+		return nil
+	end
 	local stack = {}
 	for index, line in ipairs(lines) do
 		local code = line:gsub('"[^"]*"', '""'):gsub("%-%-.*$", "")
 		local opens = select(2, code:gsub("{", ""))
 		local closes = select(2, code:gsub("}", ""))
 		local key, rest = code:match("^%s*([%a_][%w_]*)%s*=%s*(.*)$")
-		if key and #stack == #path - 1 and key == path[#path] and not rest:match("^{") then
+		if key and #stack == #path - 1 and key == path[#path] and (rest:match("^{") ~= nil) == (header == true) then
 			local match = true
 			for depth, name in ipairs(stack) do
 				match = match and name == path[depth]
@@ -55,6 +65,31 @@ function M.replace_value(line, key, value)
 	return prefix .. serialize(value) .. after:sub(length + 1)
 end
 
+-- Adds a setting the file does not have yet (e.g. one introduced by an update):
+-- the missing tables are created inside the deepest one that exists.
+function M.insert(lines, path, value)
+	for depth = #path - 1, 0, -1 do
+		local parent = vim.list_slice(path, 1, depth)
+		local index = M.find_line(lines, parent, true)
+		if index then
+			local indent = lines[index]:match("^(%s*)") .. "\t"
+			local added = {}
+			for level = depth + 1, #path - 1 do
+				added[#added + 1] = indent .. string.rep("\t", level - depth - 1) .. path[level] .. " = {"
+			end
+			added[#added + 1] = indent .. string.rep("\t", #path - depth - 1) .. path[#path] .. " = " .. serialize(value) .. ","
+			for level = #path - 1, depth + 1, -1 do
+				added[#added + 1] = indent .. string.rep("\t", level - depth - 1) .. "},"
+			end
+			for offset, line in ipairs(added) do
+				table.insert(lines, index + offset, line)
+			end
+			return true
+		end
+	end
+	return false
+end
+
 -- Writes `value` at `path` in the file. Returns true, or false and a reason.
 function M.write(file, path, value)
 	local bufnr = vim.fn.bufnr(file)
@@ -63,10 +98,11 @@ function M.write(file, path, value)
 	end
 	local lines = vim.fn.readfile(file)
 	local index = M.find_line(lines, path)
-	if not index then
+	if index then
+		lines[index] = M.replace_value(lines[index], path[#path], value)
+	elseif not M.insert(lines, path, value) then
 		return false, "`" .. table.concat(path, ".") .. "` is missing from user_config.lua; add it there."
 	end
-	lines[index] = M.replace_value(lines[index], path[#path], value)
 	vim.fn.writefile(lines, file)
 	if bufnr ~= -1 then
 		vim.api.nvim_buf_call(bufnr, function() vim.cmd("silent! checktime") end)

@@ -152,7 +152,8 @@ function M.sync_installs(config)
 			return
 		end
 		registry.refresh(vim.schedule_wrap(function()
-			for name in pairs(packages_to_install(config, registry)) do
+			local wanted_packages = packages_to_install(config, registry)
+			for name in pairs(wanted_packages) do
 				local found, package = pcall(registry.get_package, name)
 				if found and not package:is_installed() and not package:is_installing() then
 					vim.notify(("MIVN: %s installing…"):format(name), vim.log.levels.INFO)
@@ -172,7 +173,9 @@ function M.sync_installs(config)
 				if found then
 					found, package = pcall(registry.get_package, server.package)
 				end
-				if found and package and not M.should_install(server.name, config)
+				-- A package still wanted (listed in ensure_installed) is kept: no
+				-- install / uninstall at every reload.
+				if found and package and not wanted_packages[server.package] and not M.should_install(server.name, config)
 					and package:is_installed() and not package:is_uninstalling() then
 					pcall(vim.lsp.enable, server.name, false)
 					package:uninstall({}, vim.schedule_wrap(function(success, err)

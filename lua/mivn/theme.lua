@@ -33,6 +33,8 @@ function M.tokens(config)
 		palette = palette,
 		float = float,
 		frame = mix(palette.muted, palette.background, 0.35),
+		-- frame of a focused MIVN window: the dashboard's active panel
+		frame_active = mix(palette.primary, palette.background, 0.35),
 		rule = mix(palette.muted, palette.background, 0.5),
 		bar = mix(palette.primary, palette.background, 0.86),
 		selection = mix(palette.primary, palette.background, 0.84),
@@ -57,14 +59,15 @@ function M.apply()
 	local primary, secondary = palette.primary, palette.secondary
 	local float_background, frame, bar, selection = t.float, t.frame, t.bar, t.selection
 	local transparent = config.theme.transparent_background
+	local visuals = config.visuals
 	local function set(name, value)
 		vim.api.nvim_set_hl(0, name, value)
 	end
 	-- A floating window family: body, frame, pill title.
-	local function surface(prefix, title_color, background)
+	local function surface(prefix, title_color, background, border)
 		background = background or float_background
 		set(prefix .. "Normal", { fg = palette.text, bg = background })
-		set(prefix .. "Border", { fg = frame, bg = background })
+		set(prefix .. "Border", { fg = border or frame, bg = background })
 		set(prefix .. "Title", t.pill(title_color or primary))
 	end
 
@@ -131,22 +134,94 @@ function M.apply()
 	local bar_bg = transparent and "NONE" or mix(palette.background, "#000000", 0.2)
 	set("StatusLine", { fg = palette.muted, bg = bar_bg })
 	set("StatusLineNC", { fg = palette.muted, bg = bar_bg })
+	-- visuals.status_segments: file, git, diagnostics… each on a rounded tinted segment.
+	local seg = (visuals.status_segments and config.styles.statusline ~= "minimal")
+		and mix(palette.surface, palette.background, 0.35) or bar_bg
+	set("StatusSegCap", { fg = seg == "NONE" and palette.background or seg, bg = bar_bg })
+	set("StatusGauge", { fg = primary, bg = bar_bg })
+	set("StatusGaugeText", { fg = palette.muted, bg = bar_bg })
 	for mode, color in pairs({ Normal = primary, Insert = secondary, Visual = palette.visual,
 		Command = palette.warning, Replace = palette.error, Terminal = palette.info }) do
 		set("Status" .. mode, t.chip(color)) -- mode pill
 		set("Status" .. mode .. "Text", { fg = color, bg = bar_bg, bold = true }) -- minimal style
 		set("Status" .. mode .. "Cap", { fg = color, bg = bar_bg }) -- its rounded ends
+		-- Mode pill lighting up on a mode change (animations.mode_transition):
+		-- precomputed steps, so the animation only redraws the status line.
+		for step = 1, 4 do
+			local glow = mix(color, "#FFFFFF", 0.5 * (5 - step) / 5)
+			set("Status" .. mode .. "Glow" .. step, t.chip(glow))
+			set("Status" .. mode .. "Glow" .. step .. "Cap", { fg = glow, bg = bar_bg })
+		end
 	end
-	set("StatusFile", { fg = palette.text, bg = bar_bg, bold = true })
-	set("StatusModified", { fg = palette.warning, bg = bar_bg })
-	set("StatusMuted", { fg = palette.muted, bg = bar_bg })
-	set("StatusBranch", { fg = primary, bg = bar_bg })
+	set("StatusFile", { fg = palette.text, bg = seg, bold = true })
+	set("StatusDir", { fg = t.subtle, bg = seg })
+	set("StatusIcon", { fg = secondary, bg = seg })
+	set("StatusReadonly", { fg = palette.error, bg = seg })
+	set("StatusSep", { fg = t.rule, bg = bar_bg })
+	set("StatusLsp", { fg = t.subtle, bg = seg, italic = true })
+	set("StatusLspBusy", { fg = secondary, bg = seg, bold = true })
+	set("StatusScroll", { fg = primary, bg = bar_bg })
+	set("StatusDiffAdded", { fg = palette.success, bg = seg })
+	set("StatusDiffRemoved", { fg = palette.error, bg = seg })
+	set("StatusMacro", { fg = palette.error, bg = seg, bold = true })
+	set("StatusSearch", { fg = palette.warning, bg = seg })
+	set("StatusSelection", { fg = palette.visual, bg = seg, bold = true })
+	set("StatusClock", { fg = primary, bg = seg, bold = true })
+
+	-- ─── Visual effects (ui/visuals/, each behind a `visuals` switch) ───────
+	set("WinBar", { fg = palette.muted, bg = "NONE" })
+	set("WinBarNC", { fg = t.rule, bg = "NONE" })
+	set("MivnWinbarDir", { fg = t.subtle })
+	set("MivnWinbarDirNC", { fg = t.rule })
+	set("MivnWinbarSep", { fg = t.rule })
+	set("MivnWinbarPill", { fg = palette.text, bg = t.tint(primary, 0.78), bold = true })
+	set("MivnWinbarPillCap", { fg = t.tint(primary, 0.78) })
+	set("MivnWinbarPillNC", { fg = palette.muted, bg = t.tint(palette.muted, 0.85) })
+	set("MivnWinbarPillCapNC", { fg = t.tint(palette.muted, 0.85) })
+	for name, color in pairs({ Error = palette.error, Warn = palette.warning, Info = palette.info, Hint = secondary }) do
+		set("StatusDiag" .. name .. "Bare", { fg = color })
+	end
+	set("MivnScrollbarTrack", { fg = t.rule, bg = "NONE" })
+	set("MivnScrollbarThumb", { fg = t.tint(primary, 0.35), bg = "NONE" })
+	for name, color in pairs({ Error = palette.error, Warn = palette.warning, Info = palette.info, Hint = secondary }) do
+		set("MivnScrollbar" .. name, { fg = color, bg = "NONE" })
+	end
+	set("MivnCursorWord", { underline = true, sp = t.tint(secondary, 0.5) })
+	set("MivnSelectionHint", { fg = palette.background, bg = palette.visual, bold = true })
+	set("MivnSelectionHintCap", { fg = palette.visual })
+	set("MivnTrailingSpace", { bg = t.tint(palette.muted, 0.7) }) -- quiet grey, not an alarm
+	for step = 1, 6 do -- yank fade: strong secondary tint → background
+		set("MivnYankFade" .. step, { bg = t.tint(secondary, 0.45 + step * 0.08) })
+	end
+	-- Motion (ui/animate.lua users): title shimmer, jump flash.
+	for step = 1, 3 do
+		set("MivnShimmer" .. step, { fg = mix(primary, "#FFFFFF", 0.12 + step * 0.16), bg = float_background, bold = true })
+	end
+	for step = 1, 8 do
+		set("MivnFlash" .. step, { bg = t.tint(primary, 0.58 + step * 0.05) })
+	end
+	-- Digital motion (ui/visuals/motion.lua, ui/float.lua): decoding title
+	-- letters, scan lines, focus sweep, border glow (bright → quiet frame).
+	set("MivnDecode", { fg = secondary, bg = float_background, bold = true })
+	for step = 1, 6 do
+		set("MivnGlow" .. step, { fg = mix(mix(primary, "#FFFFFF", 0.45), t.frame_active, (step - 1) / 5), bg = float_background })
+	end
+	for step = 1, 3 do -- 1 = head of the band (brightest)
+		set("MivnScan" .. step, { bg = t.tint(primary, 0.62 + step * 0.1) })
+		set("MivnScanSave" .. step, { bg = t.tint(palette.success, 0.66 + step * 0.09) })
+		set("MivnSweep" .. step, { bg = t.tint(primary, 0.9 - step * 0.06) }) -- 3 = center of the band
+	end
+	-- Inactive file windows (winhighlight NormalNC:MivnDim, set by ui/visuals).
+	set("MivnDim", { fg = mix(palette.text, palette.background, 0.25), bg = mix(palette.background, "#000000", 0.22) })
+	set("StatusModified", { fg = palette.warning, bg = seg })
+	set("StatusMuted", { fg = palette.muted, bg = seg })
+	set("StatusBranch", { fg = secondary, bg = seg, bold = true })
 	set("StatusChip", { fg = palette.text, bg = t.tint(primary, 0.82) })
 	set("StatusChipCap", { fg = t.tint(primary, 0.82), bg = bar_bg })
 	set("StatusChipText", { fg = palette.text, bg = bar_bg })
 	set("MIVNTabActiveText", { fg = primary, bg = bar_bg, bold = true, underline = true, sp = primary })
 	for name, color in pairs({ Error = palette.error, Warn = palette.warning, Info = palette.info, Hint = secondary }) do
-		set("StatusDiag" .. name, { fg = color, bg = bar_bg })
+		set("StatusDiag" .. name, { fg = color, bg = seg })
 	end
 	set("StatusKeyHistory", { fg = t.subtle, bg = bar_bg })
 	set("StatusKeyHistoryRecent", { fg = secondary, bg = bar_bg, bold = true })
@@ -154,6 +229,17 @@ function M.apply()
 	set("StatusColumnPrimary", { fg = t.tint(primary, 0.45) })
 	set("StatusColumnSecondary", { fg = t.tint(secondary, 0.35) })
 	set("StatusColumnCurrent", { fg = primary, bold = true })
+	set("StatusColumnRule", { fg = t.rule })
+	set("StatusColumnRuleCurrent", { fg = primary })
+	set("StatusColumnCurrentPill", { fg = palette.background, bg = primary, bold = true })
+	for step = 1, 5 do -- visuals.number_gradient: relative numbers fade with distance
+		set("StatusColumnFade" .. step, { fg = mix(primary, palette.background, 0.25 + step * 0.09) })
+	end
+	set("MivnGitAdd", { fg = palette.success })
+	set("MivnGitChange", { fg = palette.warning })
+	set("MivnGitDelete", { fg = palette.error })
+	set("StatusColumnFold", { fg = secondary, bold = true })
+	set("StatusColumnFoldOpen", { fg = t.rule })
 	set("TabLineFill", { bg = bar_bg })
 	set("MIVNTabFill", { bg = bar_bg })
 	set("MIVNTabActive", { fg = palette.text, bg = t.tint(primary, 0.78), bold = true })
@@ -162,6 +248,7 @@ function M.apply()
 	set("MIVNTabModified", { fg = palette.warning, bg = bar_bg })
 	set("MIVNTabModifiedActive", { fg = palette.warning, bg = t.tint(primary, 0.78) })
 	set("MIVNTabSeparator", { fg = t.rule, bg = bar_bg })
+	set("MIVNTabCount", { fg = palette.muted, bg = bar_bg, italic = true })
 
 	-- ─── Telescope ─────────────────────────────────────────────────────────
 	-- Filled search bar (border in the bar color reads as one solid block).
@@ -169,6 +256,7 @@ function M.apply()
 	surface("TelescopeResults")
 	surface("TelescopePreview", secondary)
 	set("TelescopeBorder", { fg = frame, bg = float_background })
+	set("TelescopeResultsBorder", { fg = visuals.panel_frames and t.frame_active or frame, bg = float_background })
 	set("TelescopePromptNormal", { fg = palette.text, bg = bar })
 	set("TelescopePromptBorder", { fg = bar, bg = bar })
 	set("TelescopePromptPrefix", { fg = primary, bg = bar, bold = true })
@@ -176,7 +264,7 @@ function M.apply()
 	set("TelescopePromptTitle", t.pill(primary))
 	set("TelescopeResultsTitle", t.pill(palette.muted))
 	set("TelescopeSelection", { fg = palette.text, bg = selection, bold = true })
-	set("TelescopeSelectionCaret", { fg = secondary, bg = selection, bold = true })
+	set("TelescopeSelectionCaret", { fg = primary, bg = selection, bold = true })
 	set("TelescopeMultiSelection", { fg = primary, italic = true })
 	set("TelescopeMultiIcon", { fg = secondary, bold = true })
 	set("TelescopeMatching", { fg = secondary, bold = true })
@@ -290,9 +378,15 @@ function M.apply()
 		local amount = (1 - math.cos(2 * math.pi * (step - 1) / 12)) / 2
 		set("DashboardWave" .. step, { fg = mix(primary, secondary, amount), bold = true })
 	end
-	for step = 1, 8 do -- meters and graphs: calm → hot, and cool tones for memory
+	-- Meters and graphs. dashboard.meter_colors: "theme" = secondary → primary (no
+	-- alarm colors), "heat" = green → yellow → red with the load.
+	local heat_colors = config.dashboard.meter_colors == "heat"
+	for step = 1, 8 do
 		local hot = step <= 4 and mix(palette.success, palette.warning, (step - 1) / 3)
 			or mix(palette.warning, palette.error, (step - 4) / 4)
+		if not heat_colors then
+			hot = mix(secondary, primary, (step - 1) / 7)
+		end
 		set("DashboardHeat" .. step, { fg = hot })
 		set("DashboardCool" .. step, { fg = mix(palette.info, primary, (step - 1) / 7) })
 	end
@@ -330,14 +424,18 @@ function M.apply()
 	end
 
 	-- ─── MIVN panels: leaderboard, settings, dialogs, debug legend ─────────
-	surface("MivnLeaderboard")
+	-- Same look as the dashboard: active frame, two-tone title (brand chip + name),
+	-- keys as pills, selected row = primary bar ▌ on a primary tint.
+	surface("MivnLeaderboard", nil, nil, visuals.panel_frames and t.frame_active or frame)
+	set("MivnLeaderboardTitle", { fg = primary, bg = float_background, bold = true })
+	set("MivnLeaderboardBrand", t.pill(primary))
 	set("MivnLeaderboardText", { fg = palette.text })
 	set("MivnLeaderboardMuted", { fg = palette.muted })
 	set("MivnLeaderboardSubtle", { fg = palette.muted, italic = true })
 	set("MivnLeaderboardRule", { fg = t.rule })
 	set("MivnLeaderboardAccent", { fg = primary })
-	set("MivnLeaderboardKey", { fg = secondary, bold = true })
-	set("MivnLeaderboardMarker", { fg = secondary, bold = true })
+	set("MivnLeaderboardKey", { fg = secondary, bg = visuals.key_pills and t.tint(secondary) or "NONE", bold = true })
+	set("MivnLeaderboardMarker", { fg = primary, bold = true })
 	set("MivnLeaderboardName", { fg = palette.text })
 	set("MivnLeaderboardNameSelected", { fg = primary, bold = true })
 	set("MivnLeaderboardGod", { fg = secondary, bold = true })
@@ -345,15 +443,16 @@ function M.apply()
 	set("MivnLeaderboardRank2", { fg = palette.text, bold = true })
 	set("MivnLeaderboardRank3", { fg = palette.visual, bold = true })
 	set("MivnLeaderboardRankN", { fg = palette.muted, bold = true })
-	set("MivnLeaderboardHover", { bg = t.hover })
+	set("MivnLeaderboardHover", { bg = t.tint(primary, 0.9) })
 	set("MivnLeaderboardSelected", { bg = selection })
 	set("MivnLeaderboardReveal", { fg = palette.text })
 	set("MivnLeaderboardCursor", { blend = 100, nocombine = true })
 	set("MivnLeaderboardCursorChar", { fg = secondary, bold = true })
-	for _, name in ipairs({ "Normal", "Border", "Title", "Muted", "Subtle", "Rule", "Key", "Marker", "Hover", "CursorChar" }) do
+	for _, name in ipairs({ "Normal", "Border", "Title", "Brand", "Muted", "Subtle", "Rule", "Key", "Marker", "Hover", "CursorChar" }) do
 		set("MivnPanel" .. name, { link = "MivnLeaderboard" .. name })
 	end
 	set("MivnPanelSection", { fg = palette.text, bold = true })
+	set("MivnPanelKeyActive", visuals.key_pills and t.chip(primary) or { fg = primary, bold = true })
 	set("MivnPanelSectionOpen", { fg = primary, bold = true })
 	set("MivnPanelLabel", { fg = palette.text })
 	set("MivnPanelValue", { fg = secondary })
@@ -361,6 +460,22 @@ function M.apply()
 	set("MivnPanelOff", { fg = palette.muted })
 	set("MivnPanelRestart", { fg = palette.warning })
 	set("MivnPanelFeedback", { fg = primary, bg = t.tint(primary, 0.85), bold = true })
+
+	-- ─── Undo history (ui/undotree.lua) ─────────────────────────────────────
+	set("MivnUndoBranch", { fg = t.rule }) -- branch lines
+	set("MivnUndoPath", { fg = primary }) -- the branch leading to the state shown
+	set("MivnUndoNode", { fg = palette.muted })
+	set("MivnUndoNodePath", { fg = primary, bold = true })
+	set("MivnUndoCurrent", { fg = secondary, bold = true }) -- the state shown
+	set("MivnUndoSeq", { fg = palette.muted })
+	set("MivnUndoTime", { fg = palette.text })
+	set("MivnUndoAddedText", { fg = palette.success })
+	set("MivnUndoRemovedText", { fg = palette.error })
+	set("MivnUndoHunk", { fg = palette.muted, italic = true })
+	set("MivnUndoChipStart", { fg = primary, bg = t.tint(primary, 0.82), bold = true })
+	set("MivnUndoChipSaved", { fg = palette.info, bg = t.tint(palette.info, 0.82), bold = true })
+	set("MivnUndoAdded", { bg = t.tint(palette.success, 0.86) }) -- in the file
+	set("MivnUndoRemoved", { fg = palette.error, bg = t.tint(palette.error, 0.9), strikethrough = true })
 
 	-- ─── Python debugger (ui/debugger.lua) ──────────────────────────────────
 	set("MivnDebugNormal", { fg = palette.text, bg = float_background })

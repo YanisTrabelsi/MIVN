@@ -8,7 +8,8 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 |---|---|
 | Change a setting, turn a plugin on/off | `user_config.lua` (or the settings panel, `<Space>os`) |
 | Change a default value or what values are allowed | `settings/defaults.lua`, `settings/schema.lua` |
-| Show a setting in the settings panel | `ui/settings_panel.lua`, `sections` table |
+| Show a setting in the settings panel | `ui/settings_panel.lua`, `sections` table (`heading(label)` adds a group title, not selectable) |
+| Let users hide an element on screen | a `visuals.<name>` switch read at render time; list it in the panel's Interface section under its area, and in `BARS` |
 | Add a style choice | `ui/style.lua` `choices`, read it with `style.get(name)`; default in `settings/defaults.lua`, comment in `settings/user_config_template.lua` |
 | Change a color or highlight group | `theme.lua`: palette roles from `theme.colors`, shared tokens (frame, bar, selection, pill) in `M.tokens` |
 | Open a MIVN-styled window | `ui/float.lua` (`open`, `hints`, `center`, `close`) |
@@ -30,19 +31,19 @@ For using MIVN, see the [main README](../../README.md). This page is for changin
 | `settings/defaults.lua` | Default value of every setting. |
 | `settings/schema.lua` | Validation: allowed choices, number ranges, colors, types. Invalid values fall back to their default. |
 | `settings/file.lua` | Edits one value in `user_config.lua`, keeping comments. |
-| `options.lua` | Vim options, filetypes, undo directory, diagnostics; `apply()` re-applies `editor`/`diagnostics` live. Also the per-window look (`apply_window`): file windows get the `editor` options, terminals and special buffers their own, re-applied on `BufEnter`/`WinEnter`. |
+| `options.lua` | Vim options, filetypes, undo directory, diagnostics; `apply()` re-applies `editor`/`diagnostics` live. Also the per-window look (`apply_window`): file windows get the `editor` options, terminals and special buffers their own, re-applied on `BufEnter`/`WinEnter` and `FileType` (Oil sets its buffer type after `BufEnter`). |
 | `theme.lua` | Every highlight group, built from the palette; Catppuccin setup. Re-applied on `ColorScheme` and on settings reload; plugins never need to call it. |
 | `keymaps.lua` | Global keymaps and the arrow-key switch. |
 | `commands.lua` | `:MivnSettings`, `:MivnSettingsFile`, `:MivnSettingsReload`, `:MivnContributors`, `:MivnUpdate`, `:MivnFeedback`. |
 | `feedback.lua` | `:MivnFeedback`: subject picker, message window, then sends it by mail to the maintainer through a Formspree form (`curl`, async; `M.form_id`). |
 | `update.lua` | Update check (background, `updates.*`) and install (stash, fast-forward, restore edits). |
 | `lsp.lua` | Known servers, language → server mapping, enable rules, and Mason installs/uninstalls (in the background, after startup). |
-| `key_history.lua` | Recent keys shown in the status line. |
+| `key_history.lua` | Recent Normal-mode keys shown in the status line (text typed in Insert, Command-line or Terminal mode is not; a whole `:command` or `/search` counts as one entry). |
 | `contributors.lua`, `tips.lua` | Leaderboard data, dashboard tips (en/fr, same order in both lists). |
 | `asm_indent.lua` | Assembly `indentexpr`. |
 | `debugger.lua` | Python debugger controller on nvim-dap: session tab, listeners, keys, actions, inspector, stdin window (views in `ui/debugger.lua`). `../python/debug/sitecustomize.py`, put on the program's `PYTHONPATH`, announces each stdin read with an OSC sequence caught by `TermRequest`. |
 | `autocmds/` | `autosave`, `cursor` (themed cursor), `editing` (yank flash, restore position, trim spaces), `external_changes` (reload files changed on disk). |
-| `ui/` | Everything MIVN draws itself: `style`, `float`, `statusline`, `statuscolumn`, `tabline`, `smooth_scroll`, `dashboard` (`init`: startup hook and `:Dashboard`; `hud`: panels, graphs, animations, loaded when shown), `leaderboard`, `settings_panel`, `arrow_shame`, `debugger` (debug panel, key bar, help). |
+| `ui/` | Everything MIVN draws itself: `style`, `float`, `statusline`, `statuscolumn`, `tabline`, `smooth_scroll`, `dashboard` (`init`: startup hook and `:Dashboard`; `hud`: panels, graphs, animations, loaded when shown), `leaderboard`, `settings_panel`, `undotree` (undo history panel: graph, live preview, diffs read from a hidden copy of the history), `arrow_shame`, `debugger` (debug panel, key bar, help), `winbar` (file path per window), `animate` (shared animation engine: transitions, loops, easing, the `animations` switches), `visuals/` (effects behind the `visuals` switches: `init` mode colors, dimmed windows, cursor word, trailing spaces, yank fade; `scrollbar`; `color_preview`; `git_signs`; `selection_hint`; `motion`: scan line, closing frame, focus sweep, typing glow, search pulse, save scan; `plugins`: frame glow, title and scan line for plugin windows, a horizontal deploy for which-key and the floating terminal, the preview sliding out from behind the search block for Telescope). `animate` runs every animation on one shared clock and holds the UX rules; `float.title_fx` animates titles (decode, shimmer). |
 | `../plugins/*.lua` | One lazy.nvim spec per plugin, gated by its `plugins` switch and lazy-loaded where possible. |
 
 ## How settings flow

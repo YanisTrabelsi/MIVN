@@ -42,7 +42,7 @@ return {
 
 	-- Look of each part of MIVN. The dashboard style is set in its own section.
 	styles = {
-		borders     = "rounded",  -- every window: "rounded" · "single" · "double" · "bold" · "solid"
+		borders     = "rounded",  -- every window: "rounded" · "single" · "double" · "bold" · "solid" · "brackets" (corners only, HUD) · "brackets" (corners only)
 		titles      = "pill",     -- window titles: "pill" (colored chip) · "text"
 		statusline  = "pills",    -- "pills" · "powerline" · "blocks" · "minimal"
 		tabline     = "pills",    -- "pills" · "powerline" · "blocks" · "minimal"
@@ -64,8 +64,20 @@ return {
 		style = "hud",         -- "hud" (btop-like panels) · "minimal" (menu and recent files)
 		layout = "centered",   -- "centered" · "top" · "compact"
 		show_logo = true,
+		meter_colors = "theme", -- "theme" (palette gradient, calm) · "heat" (green → red with the load)
+		-- Parts of the start screen (the menu always stays; cpu / memory / system /
+		-- project exist in the "hud" style only).
+		panels = {
+			cpu = true,
+			memory = true,
+			system = true,          -- os, host, uptime, plugins, startup time
+			project = true,         -- folder, git branch and status, last commit
+			recent_files = true,    -- keys 1-7
+		},
+		tip = true,             -- random tip under the panels
+		key_hints = true,       -- j k · ⏎ · 1-7 · q reminder at the bottom
 
-		-- Logo color wave, title glow, light sweep, gliding meters.
+		-- Opening from the center, logo color wave, title glow, light sweep, gliding meters.
 		animation = {
 			enabled = true,
 			effect = "wave",     -- "wave" (all effects) · "glow" (no logo wave) · "off"
@@ -135,12 +147,96 @@ return {
 		virtual_lines = false,     -- full message under the line (replaces the end-of-line one)
 		severity_sort = false,     -- errors drawn above warnings
 		min_severity = "hint",     -- hide below:  "hint" · "info" · "warn" · "error"
+		signs = true,              -- error / warning icons left of the line numbers
 	},
 
 	-- The bar at the bottom of the screen.
 	statusline = {
 		file_name = "name",        -- "name" · "relative" (to the project) · "full"
 		show_position = true,      -- line:column on the right
+	},
+
+	-- Motion everywhere outside the dashboard (it has its own `animation` above).
+	animations = {
+		enabled = true,                -- false = no animation at all (switches below ignored)
+		window_open = "grow",          -- MIVN windows: "grow" · "fade" (opaque popups) · "slide" · "off"
+		duration_ms = 180,             -- length of each transition  (60 – 800)
+		fps = 60,                      -- frames per second  (20 – 120)
+		title_shimmer = true,          -- light sweeping across window titles
+		panel_comet = true,            -- light running along the rules of MIVN windows
+		mode_transition = true,        -- the mode pill lights up when the mode changes
+		jump_flash = true,             -- the line glows after a long jump (G, search, go to definition…)
+		lsp_spinner = true,            -- spinner in the status line while a language server works
+		text_decode = true,            -- window titles "decrypt" when they appear (text shows at once)
+		scanline = true,               -- a scan line runs down MIVN windows once open
+		window_close = true,           -- a closed MIVN window's frame folds up quickly
+		focus_sweep = true,            -- a light runs along the cursor line when you move to another file window
+		typing_glow = true,            -- each typed character glows, then cools down
+		search_pulse = true,           -- the search match you land on pulses (/ ? n N * #)
+		save_scan = true,              -- a green scan sweeps the window on :w (not on auto-save)
+		clock_blink = true,            -- the status-line clock's colon blinks every second
+		-- Plugin windows
+		plugin_toggleterm = true,      -- floating terminal: deploys from its center, title decodes, folds back (never resized)
+		plugin_oil = true,             -- Oil: frame glow, title decodes per folder, scan line per listing
+		plugin_which_key = true,       -- which-key: the popup deploys horizontally from its center, fast
+		plugin_telescope = true,       -- Telescope: the preview slides out from behind the search block
+		plugin_noice = true,           -- command line: brief frame glow (typing never delayed)
+		plugin_lazy = true,            -- Lazy and Mason: frame glow and title
+		plugin_hlchunk = true,         -- the current-block frame draws itself (restart needed)
+	},
+
+	-- Every visual element on its own switch: turn off what feels too busy.
+	-- All of them apply live (settings → Bars & columns / Effects).
+	visuals = {
+		-- Status bar (bottom)
+		statusline = true,             -- the whole bar; false = no bar at all
+		status_mode = true,            -- NORMAL / INSERT… pill
+		mode_icons = true,             -- icon in the mode pill
+		status_file = true,            -- file icon, name and flags (● unsaved, lock)
+		path_tones = true,             -- folder in a quiet color before the file name
+		git_branch = true,             -- current git branch
+		git_diff = true,               -- lines added / removed in the file (git)
+		macro_indicator = true,        -- ● REC @q while recording a macro
+		search_count = true,           -- match 3/12 while a search is highlighted
+		selection_count = true,        -- lines / characters selected in Visual mode
+		status_diagnostics = true,     -- errors / warnings of the file
+		lsp_servers = true,            -- language servers attached to the file
+		file_type = true,              -- lua, python…
+		clock = true,                  -- time of day
+		scroll_gauge = true,           -- ▁▄█ gauge and percentage next to the position
+		status_segments = true,        -- file, git, diagnostics… on rounded segments
+		-- Tab bar (top, when several tabs are open)
+		tabline = true,                -- the whole bar; false = never shown
+		tab_icons = true,              -- file icon in each tab
+		tab_counter = true,            -- "2/3" on the right of the tab bar
+		-- Window bar (top of each file window)
+		winbar = true,                 -- file name at the top of each window
+		winbar_path = true,            -- folders before the file name
+		winbar_diagnostics = true,     -- errors / warnings of the file, on the right
+		-- Number column (line numbers themselves: editor.line_numbers)
+		git_signs = true,              -- ▎ added / changed lines, ▁ removed, left of the numbers
+		number_gradient = true,        -- relative numbers fade with distance
+		number_pill = true,            -- current line number in a filled pill
+		number_rule = true,            -- thin line between the numbers and the text
+		fold_icons = true,             -- ▸ ▾ next to folds
+		-- Text area
+		indent_guides = true,          -- vertical lines at each indent level (hlchunk plugin)
+		block_frame = true,            -- frame around the current block (hlchunk plugin)
+		scrollbar = true,              -- scrollbar on the right, with errors and warnings marked
+		-- Editor
+		mode_colors = true,            -- current line number and its line follow the mode color
+		dim_inactive = true,           -- other windows are slightly darker
+		cursorline_active_only = true, -- cursor line only in the window you are in
+		cursor_word = true,            -- underline other uses of the word under the cursor
+		yank_fade = true,              -- copied text fades out instead of blinking
+		selection_hint = true,         -- "12 lines" pill next to the cursor in Visual mode
+		color_preview = true,          -- #RRGGBB colors shown in their own color
+		trailing_whitespace = false,   -- spaces at the end of lines softly highlighted
+		-- MIVN windows
+		panel_frames = true,           -- colored frame around MIVN windows
+		title_brand = true,            -- "MIVN" chip in front of window titles
+		key_pills = true,              -- keys drawn as pills in window footers
+		menu_icons = true,             -- colored icons in MIVN menus
 	},
 
 	-- ─── 4. Languages ───────────────────────────────────────────────────────

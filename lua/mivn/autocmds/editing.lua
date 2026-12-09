@@ -10,7 +10,12 @@ end
 vim.api.nvim_create_autocmd("TextYankPost", {
 	group = group,
 	callback = function()
-		if editor().highlight_yank then
+		if not editor().highlight_yank then
+			return
+		end
+		if require("mivn.settings").current().visuals.yank_fade then
+			require("mivn.ui.visuals").yank() -- fades out instead of blinking
+		else
 			vim.hl.on_yank({ higroup = "Visual", timeout = 180 })
 		end
 	end,

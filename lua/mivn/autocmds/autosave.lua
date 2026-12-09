@@ -42,9 +42,14 @@ local function schedule_save(buf)
 		if vim.api.nvim_get_current_buf() == buf and vim.api.nvim_get_mode().mode:find("i", 1, true) then
 			return
 		end
+		-- Marked so effects meant for a manual :w (animations.save_scan) skip it.
+		vim.b[buf].mivn_autosaving = true
 		local ok, err = pcall(vim.api.nvim_buf_call, buf, function()
 			vim.cmd("silent update")
 		end)
+		if vim.api.nvim_buf_is_valid(buf) then
+			vim.b[buf].mivn_autosaving = nil
+		end
 		if not ok then
 			vim.notify("MIVN auto-save failed: " .. tostring(err), vim.log.levels.ERROR)
 		end
