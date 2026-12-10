@@ -136,9 +136,11 @@ function M.setup()
 	map("<leader>ld", function() vim.diagnostic.setloclist() end, "List diagnostics")
 	map("<leader>ln", function() vim.diagnostic.jump({ count = 1, float = true }) end, "Next diagnostic")
 	map("<leader>lp", function() vim.diagnostic.jump({ count = -1, float = true }) end, "Previous diagnostic")
-	if settings.plugin_enabled("conform") or settings.plugin_enabled("lsp") then
+	-- conform also loads for formatting.python_long_lines alone (plugins/conform.lua).
+	local conform = settings.plugin_enabled("conform") or settings.current().formatting.python_long_lines
+	if conform or settings.plugin_enabled("lsp") then
 		map("<leader>lf", function()
-			if settings.plugin_enabled("conform") then
+			if conform then
 				require("conform").format({ async = true, lsp_format = "fallback" })
 			else
 				vim.lsp.buf.format({ async = true })

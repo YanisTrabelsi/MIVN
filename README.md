@@ -23,7 +23,7 @@
 | **git** | installs the plugins, and lets MIVN update itself |
 | A **[Nerd Font](https://www.nerdfonts.com/)** in your terminal | icons, rounded status bar |
 | **[ripgrep](https://github.com/BurntSushi/ripgrep)** (`rg`) | text search in files |
-| *Optional:* Ruff, Flake8 | Python formatting and warnings |
+| *Optional:* Ruff, Flake8 | Python formatting and warnings (Mason installs Ruff when "Python: wrap long lines" is on) |
 | *Optional:* **Node.js** (`npm`) | JavaScript, TypeScript, HTML and CSS servers and Prettier (Mason installs them with npm) |
 | *Optional:* `asm-lsp` (`brew install asm-lsp` or `cargo install asm-lsp`) | Assembly completion and docs |
 
@@ -127,7 +127,7 @@ The panel has twelve sections (keys `1`–`9`, then `a`, `b`, `c`):
 | 7 | Editing | auto-save, length of the key history, arrow keys |
 | 8 | Editor | wrap, scrolling, tabs, clipboard, mouse, search, splits, undo, spell check, inlay hints, delays, yank flash… |
 | 9 | Diagnostics | how errors are shown in the code |
-| a | Languages | which language servers run; "Uninstall when off" also removes a disabled language's server from Mason (reinstalled when turned back on) |
+| a | Languages | which language servers run; "Uninstall when off" also removes a disabled language's server from Mason (reinstalled when turned back on); "Python: wrap long lines" (below) |
 | b | Plugins | turn each plugin on or off (restart needed) |
 | c | Advanced | updates, opening the settings file |
 
@@ -278,6 +278,7 @@ Deleted files go to the trash.
 **Languages.** Servers start on their own for Python (Pyright), C/C++ (clangd), Lua, Bash, JavaScript/TypeScript (`ts_ls`, also JSX/TSX), HTML (`html` + Emmet), CSS (`cssls` + Emmet) and Assembly (`asm-lsp`, when installed). Turn them on or off under settings → Languages.
 
 - **Python**: formatted with Ruff on save (switch `conform`), checked with Flake8 (switch `lint`).
+  **Wrap long lines** (settings → Languages, `formatting.python_long_lines`, off by default): on save, lines longer than Flake8 allows (79 characters, or `max-line-length` in the project's `.flake8`, `setup.cfg` or `tox.ini`, found from Neovim's working folder like Flake8 does; nothing if that file ignores E501) are wrapped. Code goes through `ruff format --range`, so only the statement holding a long line is rewritten, quotes kept; comments alone on their line are split between words; long strings, docstrings and tool comments (`# noqa`, `# pylint: …`) stay as they are. With `conform` on, its whole-file Ruff pass uses the same limit. Mason installs Ruff while the `lsp` plugin is on (or put `ruff` on your PATH); the switch loads conform even when `conform` is off (restart the first time). A save wraps what fits in conform's `timeout_ms`; the next save goes on.
 - **JavaScript, TypeScript, HTML, CSS/SCSS**: formatted with Prettier on save (switch `conform`; a project's own Prettier and `.prettierrc` are used when present), indented with 2 spaces. Emmet expands abbreviations such as `ul>li*3` from the completion menu. Change formatters per filetype in `plugin_options.conform.formatters_by_ft` (`{}` turns one off).
 - **Assembly**: labels and directives stay at column 0. Set the target (for example ARM64) in a project `.asm-lsp.toml`:
 

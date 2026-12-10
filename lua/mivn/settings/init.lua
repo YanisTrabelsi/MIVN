@@ -96,6 +96,12 @@ local function report(previous, quiet)
 			changed[#changed + 1] = name
 		end
 	end
+	-- Python's long lines need conform (plugins/conform.lua): loaded only at startup.
+	local lazy_ok, lazy_config = pcall(require, "lazy.core.config")
+	if config.formatting.python_long_lines and not previous.formatting.python_long_lines
+		and lazy_ok and not lazy_config.plugins["conform.nvim"] and not vim.tbl_contains(changed, "conform") then
+		changed[#changed + 1] = "conform"
+	end
 	local live = { dashboard = true, catppuccin = true } -- reapplied below without restarting
 	local function restartable(options)
 		local copy = vim.deepcopy(options)

@@ -78,6 +78,8 @@ return {
 	-- uninstall_disabled: a server whose languages are all off is removed from
 	-- Mason (and reinstalled when one is turned back on).
 	language_servers = { uninstall_disabled = false },
+	-- python_long_lines: lines over Flake8's limit wrapped on save (mivn/long_lines.lua).
+	formatting = { python_long_lines = false },
 	-- uninstall_disabled: the files of a plugin turned off are deleted after startup
 	-- (lazy.nvim reinstalls it at the next start once it is turned back on).
 	plugin_install = { uninstall_disabled = false },

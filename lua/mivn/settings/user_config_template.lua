@@ -262,6 +262,14 @@ return {
 		uninstall_disabled = false,
 	},
 
+	formatting = {
+		-- true: on save, Python lines longer than Flake8 allows (79 characters, or
+		-- max-line-length in the project's .flake8 / setup.cfg / tox.ini) are wrapped:
+		-- code by Ruff (Mason installs it with the lsp plugin on), comments split between words. Long
+		-- strings stay as they are. Loads conform even when its switch is off.
+		python_long_lines = false,
+	},
+
 	-- New MIVN versions. Works when MIVN was installed with git (git clone, or the
 	-- install script with git available). :MivnUpdate checks right away.
 	updates = {

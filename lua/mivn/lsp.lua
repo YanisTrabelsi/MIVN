@@ -18,9 +18,14 @@ M.servers = {
 	{ name = "emmet_language_server", languages = { "html", "css" }, package = "emmet-language-server" },
 }
 
--- Tools (not servers) Mason installs for a language: formatters used by conform.
+-- Tools (not servers) Mason installs for a language: formatters used by conform,
+-- each while `wanted(config)` is true.
 M.tools = {
-	{ package = "prettier", languages = { "javascript", "typescript", "html", "css" } },
+	{ package = "prettier", languages = { "javascript", "typescript", "html", "css" },
+		wanted = function(config) return config.plugins.conform end },
+	-- Wraps long Python lines (formatting.python_long_lines, mivn/long_lines.lua).
+	{ package = "ruff", languages = { "python" },
+		wanted = function(config) return config.formatting.python_long_lines end },
 }
 
 local function language_on(languages, config)
@@ -103,9 +108,9 @@ local function packages_to_install(config, registry)
 			packages[server.package] = true
 		end
 	end
-	if ensure ~= false and type(ensure) ~= "table" and config.plugins.conform then
+	if ensure ~= false and type(ensure) ~= "table" then
 		for _, tool in ipairs(M.tools) do
-			if not config.language_servers.uninstall_disabled or language_on(tool.languages, config) then
+			if tool.wanted(config) and (not config.language_servers.uninstall_disabled or language_on(tool.languages, config)) then
 				packages[tool.package] = true
 			end
 		end
