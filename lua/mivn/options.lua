@@ -3,6 +3,7 @@
 -- at startup and again whenever the settings are saved.
 local M = {}
 
+local applied_tabs -- tab_width + expand_tabs last applied (see M.apply)
 local statusline = "%!v:lua.require('mivn.ui.statusline').render()"
 local statuscolumn = "%!v:lua.require('mivn.ui.statuscolumn').render()"
 
@@ -49,8 +50,10 @@ local function options_for(win)
 	local buftype = vim.bo[buf].buftype
 	if buftype == "" then
 		-- winbar is set per file window only: never globally, or floats would get it.
+		-- The debugger's code window keeps its own key bar (vim.w.mivn_debug).
 		return vim.tbl_extend("force", window_options(config), {
-			winbar = config.visuals.winbar and require("mivn.ui.winbar").expression or "",
+			winbar = vim.w[win].mivn_debug and vim.wo[win].winbar
+				or config.visuals.winbar and require("mivn.ui.winbar").expression or "",
 			cursorline = editor.cursorline and (not config.visuals.cursorline_active_only or win == vim.api.nvim_get_current_win()),
 		})
 	end
@@ -96,12 +99,16 @@ function M.apply()
 	vim.opt.fillchars = config.visuals.fold_icons
 		and { eob = " ", fold = " ", foldopen = "\u{f0d7}", foldclose = "\u{f0da}", foldsep = " ", diff = "╱" }
 		or { eob = " " }
-	-- Global defaults for new buffers, and the current buffer (filetype plugins may override).
-	for _, scope in ipairs({ vim.go, vim.bo }) do
+	-- Global defaults for new buffers. The current buffer too, but only when these
+	-- settings change: any other save must not undo a filetype's own indent
+	-- (a Makefile's tabs, an ftplugin, .editorconfig).
+	local tabs = editor.tab_width .. (editor.expand_tabs and "s" or "t")
+	for _, scope in ipairs(tabs ~= applied_tabs and { vim.go, vim.bo } or { vim.go }) do
 		scope.tabstop = editor.tab_width
 		scope.shiftwidth = editor.tab_width
 		scope.expandtab = editor.expand_tabs
 	end
+	applied_tabs = tabs
 	if not editor.search_highlight then
 		vim.cmd.nohlsearch()
 	end

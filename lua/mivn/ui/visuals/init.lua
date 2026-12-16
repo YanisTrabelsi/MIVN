@@ -104,6 +104,7 @@ end
 
 local flash_ns = api.nvim_create_namespace("mivn_jump_flash")
 local flash
+local flash_buf -- the buffer the glow is drawn in (cleared when another starts)
 local last_position = {} -- win → { buf, line }
 local JUMP = 8
 
@@ -121,11 +122,18 @@ local function check_jump()
 	if flash then
 		flash:stop()
 	end
+	if flash_buf and api.nvim_buf_is_valid(flash_buf) then
+		api.nvim_buf_clear_namespace(flash_buf, flash_ns, 0, -1)
+	end
 	api.nvim_buf_clear_namespace(buf, flash_ns, 0, -1)
+	flash_buf = buf
 	local mark
 	flash = animate.run(animate.duration() * 2.5, function(p)
 		local step = math.min(math.floor(p * 8) + 1, 8)
-		mark = api.nvim_buf_set_extmark(buf, flash_ns, line - 1, 0, { id = mark, line_hl_group = "MivnFlash" .. step, priority = 50 })
+		-- Lines may be deleted during the glow: never let a frame fail (done would not run).
+		local ok, id = pcall(api.nvim_buf_set_extmark, buf, flash_ns, line - 1, 0,
+			{ id = mark, line_hl_group = "MivnFlash" .. step, priority = 50, strict = false })
+		mark = ok and id or mark
 	end, function()
 		pcall(api.nvim_buf_clear_namespace, buf, flash_ns, 0, -1)
 	end, animate.ease.in_out)

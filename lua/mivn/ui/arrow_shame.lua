@@ -19,6 +19,15 @@ function M.ask(callback)
 	if active then
 		return
 	end
+	local ok, err = pcall(M.open, callback)
+	if not ok then
+		active = nil -- the prompt can be asked again
+		vim.notify("MIVN: " .. tostring(err), vim.log.levels.WARN)
+		callback(false)
+	end
+end
+
+function M.open(callback)
 	active = true
 	local namespace = vim.api.nvim_create_namespace("MivnArrowShame")
 	local width = math.min(math.max(#M.phrase + 6, 50), vim.o.columns - 4)

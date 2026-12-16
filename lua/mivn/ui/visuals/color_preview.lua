@@ -7,14 +7,25 @@ local ns = api.nvim_create_namespace("mivn_color_preview")
 local groups = {} -- hex → highlight group, created once per color scheme
 local pending = false
 
+local function luminance(hex)
+	hex = hex:gsub("^#", "")
+	local r, g, b = tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)
+	return (0.299 * r + 0.587 * g + 0.114 * b) / 255
+end
+
 local function group_for(hex)
 	hex = hex:upper()
 	local name = groups[hex]
 	if not name then
-		local r, g, b = tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)
-		local light = (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.55
+		-- Text in the theme's darkest or brightest color (background or text),
+		-- whichever reads on this color, for dark and light themes alike.
+		local colors = require("mivn.settings").current().theme.colors
+		local dark, bright = colors.background, colors.text
+		if luminance(dark) > luminance(bright) then
+			dark, bright = bright, dark
+		end
 		name = "MivnColor" .. hex
-		api.nvim_set_hl(0, name, { bg = "#" .. hex, fg = light and "#11111B" or "#F5F5F5" })
+		api.nvim_set_hl(0, name, { bg = "#" .. hex, fg = luminance(hex) > 0.55 and dark or bright })
 		groups[hex] = name
 	end
 	return name
@@ -59,6 +70,19 @@ function M.setup(group)
 	api.nvim_create_autocmd({ "BufWinEnter", "WinEnter", "WinScrolled", "TextChanged", "TextChangedI", "InsertLeave" },
 		{ group = group, callback = M.update })
 	api.nvim_create_autocmd("ColorScheme", { group = group, callback = function() groups = {} M.update() end })
+	-- Settings saved: theme colors may have changed, and turned off it must leave
+	-- every buffer, not only the current one.
+	api.nvim_create_autocmd("User", { group = group, pattern = "MivnSettingsReloaded", callback = function()
+		groups = {}
+		if not require("mivn.settings").current().visuals.color_preview then
+			for _, buf in ipairs(api.nvim_list_bufs()) do
+				if api.nvim_buf_is_loaded(buf) then
+					api.nvim_buf_clear_namespace(buf, ns, 0, -1)
+				end
+			end
+		end
+		M.update()
+	end })
 end
 
 return M

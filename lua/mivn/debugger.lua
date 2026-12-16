@@ -241,10 +241,20 @@ local function bind(buf)
 		state.protected[buf] = vim.bo[buf].modifiable
 	end
 	vim.bo[buf].modifiable = false
+	-- The buffer's own maps on these keys (LSP's K…) come back after the session.
+	local saved = {}
 	for _, key in ipairs(code_keys) do
+		for _, mode in ipairs(type(key[3]) == "table" and key[3] or { "n" }) do
+			local existing = vim.api.nvim_buf_call(buf, function() return vim.fn.maparg(key[1], mode, false, true) end)
+			if existing.buffer == 1 then
+				saved[#saved + 1] = { mode, existing }
+			end
+		end
 		vim.keymap.set(key[3] or "n", key[1], function() M.actions[key[2]]() end,
 			{ buffer = buf, nowait = true, silent = true, desc = "Debug: " .. t(key[2]) })
 	end
+	state.saved_maps = state.saved_maps or {}
+	state.saved_maps[buf] = saved
 end
 
 local function unbind_all()
@@ -255,9 +265,12 @@ local function unbind_all()
 					pcall(vim.keymap.del, mode, key[1], { buffer = buf })
 				end
 			end
+			for _, entry in ipairs((state.saved_maps or {})[buf] or {}) do
+				vim.api.nvim_buf_call(buf, function() pcall(vim.fn.mapset, entry[1], false, entry[2]) end)
+			end
 		end
 	end
-	state.bound = {}
+	state.bound, state.saved_maps = {}, {}
 	for buf, was_modifiable in pairs(state.protected) do
 		if valid_buf(buf) then
 			vim.bo[buf].modifiable = was_modifiable
@@ -388,6 +401,7 @@ local function open_layout(buf)
 	end
 	api.nvim_set_current_win(state.code_win)
 	api.nvim_win_set_buf(state.code_win, buf)
+	vim.w[state.code_win].mivn_debug = true -- options.lua leaves this winbar alone
 	set_local(state.code_win, "winbar", "%{%v:lua.require'mivn.debugger'.winbar()%}")
 	set_local(state.code_win, "winhighlight", "WinBar:MivnDebugBar,WinBarNC:MivnDebugBar")
 	open_panel()
@@ -780,7 +794,7 @@ function M.launch(file, args)
 		-- …and never shows up while stepping (`i` on an input() line).
 		rules = { { path = stdin_hook .. "/**", include = false }, { module = "sitecustomize", include = false } },
 		env = {
-			PYTHONPATH = stdin_hook .. (vim.env.PYTHONPATH and (":" .. vim.env.PYTHONPATH) or ""),
+			PYTHONPATH = stdin_hook .. (vim.env.PYTHONPATH and ((vim.fn.has("win32") == 1 and ";" or ":") .. vim.env.PYTHONPATH) or ""),
 			PYTHONUNBUFFERED = "1",
 		},
 	}
@@ -832,8 +846,9 @@ function M.close()
 		else
 			float.close(state.panel_win, state.console_win)
 			if valid_win(state.code_win) then
-				set_local(state.code_win, "winbar", "")
+				vim.w[state.code_win].mivn_debug = nil
 				set_local(state.code_win, "winhighlight", "")
+				require("mivn.options").apply_window(state.code_win) -- the usual winbar back
 			end
 		end
 	end

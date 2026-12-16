@@ -1,6 +1,7 @@
 -- Saves modified file buffers shortly after edits outside Insert mode (settings: autosave).
 local group = vim.api.nvim_create_augroup("MivnAutoSave", { clear = true })
 local timers = {}
+local failed = {} -- buffers whose last auto-save failed: told once, not at every edit
 
 local function cleanup(buf)
 	local timer = timers[buf]
@@ -42,6 +43,12 @@ local function schedule_save(buf)
 		if vim.api.nvim_get_current_buf() == buf and vim.api.nvim_get_mode().mode:find("i", 1, true) then
 			return
 		end
+		-- Nor while the undo history (ui/undotree.lua) previews a state: try again
+		-- later, so only the state kept (or the original, on Esc) is written.
+		local undotree = package.loaded["mivn.ui.undotree"]
+		if undotree and undotree.is_open() then
+			return schedule_save(buf)
+		end
 		-- Marked so effects meant for a manual :w (animations.save_scan) skip it.
 		vim.b[buf].mivn_autosaving = true
 		local ok, err = pcall(vim.api.nvim_buf_call, buf, function()
@@ -50,8 +57,11 @@ local function schedule_save(buf)
 		if vim.api.nvim_buf_is_valid(buf) then
 			vim.b[buf].mivn_autosaving = nil
 		end
-		if not ok then
-			vim.notify("MIVN auto-save failed: " .. tostring(err), vim.log.levels.ERROR)
+		if ok then
+			failed[buf] = nil
+		elseif not failed[buf] then
+			failed[buf] = true
+			vim.notify("MIVN auto-save failed (told once; :w to retry): " .. tostring(err), vim.log.levels.ERROR)
 		end
 	end))
 end
@@ -67,5 +77,6 @@ vim.api.nvim_create_autocmd("BufWipeout", {
 	group = group,
 	callback = function(event)
 		cleanup(event.buf)
+		failed[event.buf] = nil
 	end,
 })

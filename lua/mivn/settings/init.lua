@@ -4,6 +4,7 @@
 --   get()      a safe copy of the settings
 --   current()  the shared table, for hot paths (status line…): never modify it
 --   set()      writes one value into user_config.lua (settings/file.lua), then reloads
+--   set_many() several values, one write and one reload (settings/profiles.lua)
 --
 -- After every reload the `User MivnSettingsReloaded` event fires: modules that
 -- depend on settings listen to it instead of being called from here.
@@ -173,6 +174,20 @@ end
 -- Writes one value into user_config.lua and reloads. Returns false when nothing was written.
 function M.set(path, value)
 	local ok, reason = file.write(config_path, path, value)
+	if not ok then
+		vim.notify("MIVN: " .. reason, vim.log.levels.WARN)
+		return false
+	end
+	M.reload({ quiet = true })
+	return true
+end
+
+-- Writes several { path, value } at once (settings profiles), then reloads once.
+function M.set_many(entries)
+	if #entries == 0 then
+		return true
+	end
+	local ok, reason = file.write_many(config_path, entries)
 	if not ok then
 		vim.notify("MIVN: " .. reason, vim.log.levels.WARN)
 		return false

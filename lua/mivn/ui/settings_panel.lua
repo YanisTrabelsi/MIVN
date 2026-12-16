@@ -9,7 +9,7 @@ local group = vim.api.nvim_create_augroup("MivnSettingsPanel", { clear = true })
 local padding = 2
 local float = require("mivn.ui.float")
 local language = "en"
-local state = { open = nil, hovered = 1 }
+local state = { open = nil, hovered = 1, query = nil, typing = false }
 local view -- { buf, win, width, height, rows }
 
 local function tr(entry)
@@ -37,6 +37,9 @@ local text = {
 		fr = "Choisis l'objet, écris ton message : MIVN l'envoie par mail au mainteneur.",
 	},
 	feedback_key = { en = "feedback", fr = "contact" },
+	search = { en = "search", fr = "chercher" },
+	search_hint = { en = "Search a setting…", fr = "Chercher un réglage…" },
+	no_results = { en = "No setting found", fr = "Aucun réglage trouvé" },
 }
 
 -- Item types: bool, enum (values), number (min, max, step), color, string, action.
@@ -73,27 +76,30 @@ local function all_animations(value)
 			or { en = "Every animation off, window opening included (the master switch stays as it is).", fr = "Désactive chaque animation, ouverture des fenêtres comprise (l'interrupteur général reste tel quel)." },
 		run = function()
 			local settings = require("mivn.settings")
-			if value and not settings.current().animations.enabled then
-				settings.set({ "animations", "enabled" }, true)
+			local current = settings.current()
+			local changes = {} -- one write and one reload for the whole group
+			if value and not current.animations.enabled then
+				changes[#changes + 1] = { { "animations", "enabled" }, true }
 			end
 			for _, key in ipairs(ANIMATIONS) do
-				if settings.current().animations[key] ~= value then
-					settings.set({ "animations", key }, value)
+				if current.animations[key] ~= value then
+					changes[#changes + 1] = { { "animations", key }, value }
 				end
 			end
 			-- Window opening is a choice: off, or back to grow (a chosen style is kept).
-			local opening = settings.current().animations.window_open
+			local opening = current.animations.window_open
 			if not value and opening ~= "off" then
-				settings.set({ "animations", "window_open" }, "off")
+				changes[#changes + 1] = { { "animations", "window_open" }, "off" }
 			elseif value and opening == "off" then
-				settings.set({ "animations", "window_open" }, "grow")
+				changes[#changes + 1] = { { "animations", "window_open" }, "grow" }
 			end
 			-- Also in this section, stored elsewhere: copy fade and animated scroll.
 			for _, path in ipairs({ { "visuals", "yank_fade" }, { "editor", "animated_scroll" } }) do
-				if settings.current()[path[1]][path[2]] ~= value then
-					settings.set(path, value)
+				if current[path[1]][path[2]] ~= value then
+					changes[#changes + 1] = { path, value }
 				end
 			end
+			settings.set_many(changes)
 			vim.schedule(function() if M.refresh then M.refresh() end end)
 		end,
 	}
@@ -108,11 +114,13 @@ local function all_visuals(keys, value)
 			or { en = "Every element of this section off, for a quieter editor.", fr = "Désactive tous les éléments de cette section, pour un éditeur plus sobre." },
 		run = function()
 			local settings = require("mivn.settings")
+			local changes = {}
 			for _, key in ipairs(keys) do
 				if settings.current().visuals[key] ~= value then
-					settings.set({ "visuals", key }, value)
+					changes[#changes + 1] = { { "visuals", key }, value }
 				end
 			end
+			settings.set_many(changes) -- one write and one reload
 			vim.schedule(function() if M.refresh then M.refresh() end end)
 		end,
 	}
@@ -402,6 +410,9 @@ local sections = {
 			bool({ "editor", "highlight_yank" }, { en = "Flash copied text", fr = "Surligner la copie" }, { en = "Briefly highlight what you yank.", fr = "Surligne brièvement le texte copié." }),
 			bool({ "editor", "restore_cursor" }, { en = "Remember position", fr = "Mémoriser la position" }, { en = "Reopen files where you left them.", fr = "Rouvre les fichiers là où vous étiez." }),
 			bool({ "editor", "trim_whitespace" }, { en = "Trim trailing spaces", fr = "Supprimer les espaces finaux" }, { en = "Remove trailing spaces on save.", fr = "Supprime les espaces en fin de ligne à l'enregistrement." }),
+			bool({ "editor", "incremental_selection" }, { en = "Select with Enter", fr = "Sélection avec Entrée" },
+				{ en = "Enter selects the code under the cursor (word, expression, block…), each press goes one level wider; Backspace goes back. Off: Enter and Backspace move as usual.",
+				fr = "Entrée sélectionne le code sous le curseur (mot, expression, bloc…), chaque appui élargit d'un niveau ; Retour arrière revient en arrière. Non : Entrée et Retour arrière déplacent comme d'habitude." }),
 			bool({ "editor", "animated_scroll" }, { en = "Animated scrolling", fr = "Défilement animé" },
 				{ en = "Ctrl-D / Ctrl-U / Ctrl-F / Ctrl-B glide instead of jumping.", fr = "Ctrl-D / Ctrl-U / Ctrl-F / Ctrl-B glissent au lieu de sauter." }),
 			bool({ "editor", "smooth_scroll" }, { en = "Smooth scroll", fr = "Défilement fluide" }, { en = "Scroll wrapped lines screen line by screen line.", fr = "Fait défiler les lignes longues ligne d'écran par ligne d'écran." }),
@@ -466,6 +477,8 @@ local sections = {
 			plugin("noice", { en = "Floating command line.", fr = "Ligne de commande flottante." }),
 			plugin("which_key", { en = "Shows shortcuts after <Space>.", fr = "Affiche les raccourcis après <Espace>." }),
 			plugin("hlchunk", { en = "Indent guides and current block.", fr = "Guides d'indentation et bloc courant." }),
+			plugin("harpoon", { en = "Mark files, jump with <Space>1-5, list with <Space>h.", fr = "Marquer des fichiers, sauter avec <Espace>1-5, liste avec <Espace>h." }),
+			plugin("flash", { en = "s + letters jumps anywhere on screen (replaces Vim's s).", fr = "s + lettres saute n'importe où à l'écran (remplace le s de Vim)." }),
 			plugin("render_markdown", { en = "Pretty Markdown.", fr = "Rendu Markdown." }),
 			plugin("telescope", { en = "Search files, text, buffers, Git.", fr = "Recherche de fichiers, texte, buffers, Git." }),
 			plugin("oil", { en = "Edit folders like a text file.", fr = "Éditer les dossiers comme un fichier texte." }),
@@ -479,7 +492,7 @@ local sections = {
 			plugin("friendly_snippets", { en = "Extra community snippets.", fr = "Snippets communautaires." }),
 			plugin("autopairs", { en = "Auto-close brackets and quotes.", fr = "Ferme automatiquement parenthèses et guillemets." }),
 			plugin("conform", { en = "Format Python with Ruff on save.", fr = "Formate Python avec Ruff à l'enregistrement." }),
-			plugin("lint", { en = "Python warnings with Flake8.", fr = "Avertissements Python avec Flake8." }),
+			plugin("lint", { en = "Warnings: Python (Flake8), Lua (selene).", fr = "Avertissements : Python (Flake8), Lua (selene)." }),
 			plugin("python_debug", { en = "Python debugger (<Space>dd).", fr = "Débogueur Python (<Espace>dd)." }),
 			bool({ "plugin_install", "uninstall_disabled" }, { en = "Uninstall when off", fr = "Désinstaller si désactivé" },
 				{ en = "Deletes the files of disabled plugins (frees disk space); a plugin turned back on is reinstalled at the next start (needs internet).",
@@ -489,8 +502,44 @@ local sections = {
 	{
 		icon = "\u{f013}", color = "Red",
 		title = { en = "Advanced", fr = "Avancé" },
-		summary = { en = "updates, plugin options", fr = "mises à jour, options" },
+		summary = { en = "profiles, updates, plugin options", fr = "profils, mises à jour, options" },
 		items = {
+			heading({ en = "Profiles", fr = "Profils" }),
+			{ kind = "profile", label = { en = "Profile", fr = "Profil" },
+				help = { en = "h / l switch profile at once, from the quietest (zen) to the busiest (demo), then default, then yours; \"custom\" brings your own settings back, \"modified\": none matches. What each one does: All profiles, below.",
+					fr = "h / l changent de profil aussitôt, du plus calme (zen) au plus chargé (demo), puis default, puis les tiens ; « custom » rend tes propres réglages, « modifié » : aucun ne correspond. Ce que fait chacun : Tous les profils, ci-dessous." } },
+			{ kind = "action", label = { en = "All profiles", fr = "Tous les profils" },
+				help = { en = "The list of every profile (● = active), with previous to undo; Enter switches and the list stays open. Also <Space>op.",
+					fr = "La liste de tous les profils (● = actif), avec previous pour annuler ; Entrée bascule et la liste reste ouverte. Aussi <Espace>op." },
+				run = function()
+					M.close()
+					require("mivn.settings.profiles").pick_apply()
+				end },
+			{ kind = "action", label = { en = "Save settings as a profile", fr = "Enregistrer comme profil" },
+				help = { en = "Keeps the settings of the moment under a name (not plugins, languages, installs or updates).", fr = "Garde les réglages actuels sous un nom (sauf extensions, langages, installations et mises à jour)." },
+				run = function()
+					M.close()
+					require("mivn.settings.profiles").pick_save()
+				end },
+			{ kind = "action", label = { en = "Export a profile", fr = "Exporter un profil" },
+				help = { en = "Writes a profile (or the current settings) to a file you can share.", fr = "Écrit un profil (ou les réglages actuels) dans un fichier à partager." },
+				run = function()
+					M.close()
+					require("mivn.settings.profiles").pick_export()
+				end },
+			{ kind = "action", label = { en = "Import a profile", fr = "Importer un profil" },
+				help = { en = "Adds a profile file to your profiles; only known settings are kept, and the file cannot reach Neovim or your files.", fr = "Ajoute un fichier de profil à tes profils ; seuls les réglages connus sont gardés, et le fichier n'a accès ni à Neovim ni à tes fichiers." },
+				run = function()
+					M.close()
+					require("mivn.settings.profiles").pick_import()
+				end },
+			{ kind = "action", label = { en = "Delete a profile", fr = "Supprimer un profil" },
+				help = { en = "Removes one of your saved profiles.", fr = "Supprime un de tes profils enregistrés." },
+				run = function()
+					M.close()
+					require("mivn.settings.profiles").pick_delete()
+				end },
+			heading({ en = "Updates", fr = "Mises à jour" }),
 			bool({ "updates", "check" }, { en = "Look for updates", fr = "Chercher les mises à jour" },
 				{ en = "Checks in the background for a new MIVN version and offers to install it (git installs).", fr = "Cherche en arrière-plan une nouvelle version de MIVN et propose de l'installer (installation git)." }),
 			{ kind = "number", path = { "updates", "interval_hours" }, min = 1, max = 720, step = 12, unit = "h",
@@ -501,6 +550,7 @@ local sections = {
 					M.close()
 					require("mivn.update").check({ manual = true })
 				end },
+			heading({ en = "File", fr = "Fichier" }),
 			{ kind = "action", label = { en = "Open user_config.lua", fr = "Ouvrir user_config.lua" },
 				help = { en = "Plugin options, LSP servers, Telescope layout… are edited in the file.", fr = "Options des extensions, serveurs LSP, Telescope… se règlent dans le fichier." },
 				run = function()
@@ -534,9 +584,42 @@ end
 
 -- ─── Changing values ────────────────────────────────────────────────────────
 
+-- Profiles the "Profile" row cycles through ("previous" is the undo, not a step).
+local function profile_names()
+	return vim.tbl_filter(function(name) return name ~= "previous" end, require("mivn.settings.profiles").names())
+end
+
+-- The profile the settings match: the last one switched to here if it still
+-- matches, else the first that does; nil = "custom".
+local function active_profile()
+	local profiles = require("mivn.settings.profiles")
+	if state.profile and profiles.is_active(state.profile) then
+		return state.profile
+	end
+	for _, name in ipairs(profile_names()) do
+		if profiles.is_active(name) then
+			return name
+		end
+	end
+end
+
 local function change(item, direction)
 	if item.kind == "action" then
 		item.run() -- actions have no value to read
+		return
+	end
+	if item.kind == "profile" then
+		-- Several profiles can match the same settings (demo and default with the
+		-- defaults; perf within minimal): the row shows the one chosen here.
+		local names, active = profile_names(), active_profile()
+		local position = active and vim.fn.index(names, active) + 1 or (direction == -1 and 1 or 0)
+		position = (position - 1 + (direction or 1)) % #names + 1
+		require("mivn.settings.profiles").apply(names[position])
+		state.profile = names[position]
+		state.flash = item
+		vim.schedule(function()
+			if view then M.refresh() end
+		end)
 		return
 	end
 	local value = read(item.path)
@@ -578,6 +661,54 @@ local function change(item, direction)
 	end
 end
 
+-- ─── Search ─────────────────────────────────────────────────────────────────
+
+-- English and French texts of an entry (plain strings, like plugin names, as is).
+local function both(entry)
+	if type(entry) ~= "table" then
+		return entry or ""
+	end
+	return (entry.en or "") .. " " .. (entry.fr or "")
+end
+
+local function filtering()
+	return state.query ~= nil and state.query ~= ""
+end
+
+-- Items whose label, help or section title contain every word of the query
+-- (English and French texts); label matches come first.
+local function matching()
+	local words = vim.split(state.query:lower(), "%s+", { trimempty = true })
+	local found = {}
+	for section_index, section in ipairs(sections) do
+		for item_index, item in ipairs(section.items) do
+			if item.kind ~= "heading" then
+				local label = both(item.label):lower()
+				local rest = (both(item.help) .. " " .. both(section.title)):lower()
+				local score = 1 ---@type integer?
+				for _, word in ipairs(words) do
+					if not label:find(word, 1, true) then
+						score = rest:find(word, 1, true) and 2 or nil
+						if not score then
+							break
+						end
+					end
+				end
+				if score then
+					found[#found + 1] = { section = section_index, item = item, score = score, order = #found }
+				end
+			end
+		end
+	end
+	table.sort(found, function(a, b)
+		if a.score ~= b.score then
+			return a.score < b.score
+		end
+		return a.order < b.order
+	end)
+	return found
+end
+
 -- ─── Drawing ────────────────────────────────────────────────────────────────
 
 local function width_of(value)
@@ -602,6 +733,10 @@ end
 -- Returns the value as highlighted segments.
 local function display(item)
 	local value = read(item.path or {})
+	if item.kind == "profile" then
+		local active = active_profile()
+		return { { "‹ ", "MivnPanelMuted" }, { active or tr({ en = "modified", fr = "modifié" }), active and "MivnPanelValue" or "MivnPanelMuted" }, { " ›", "MivnPanelMuted" } }
+	end
 	if item.kind == "bool" then
 		return value and { { "● " .. tr(text.on), "MivnPanelOn" } } or { { "○ " .. tr(text.off), "MivnPanelOff" } }
 	elseif item.kind == "enum" or item.kind == "number" then
@@ -688,7 +823,16 @@ local function build(width, open)
 	add({})
 
 	local pad = string.rep(" ", padding)
-	for section_index, section in ipairs(sections) do
+	-- Search line: a hint until `/` is pressed, then the query.
+	if state.query == nil then
+		add({ { pad }, { " / ", "MivnPanelKey" }, { "  " }, { tr(text.search_hint), "MivnPanelMuted" } })
+	else
+		add({ { pad }, { " / ", "MivnPanelKeyActive" }, { "  " }, { state.query, "MivnPanelValue" },
+			{ state.typing and "▏" or "", "MivnPanelMarker" } })
+	end
+	add({})
+	local results = filtering() and matching() or nil
+	for section_index, section in ipairs(results and {} or sections) do
 		local hovered = #rows + 1 == state.hovered
 		local is_open = open == section_index
 		local left = {
@@ -727,6 +871,22 @@ local function build(width, open)
 		end
 	end
 
+	-- Search results: every match, with its section in front.
+	if results then
+		for _, result in ipairs(results) do
+			local item_hovered = #rows + 1 == state.hovered
+			local item_left = { { pad .. "  " }, { item_hovered and "▌" or " ", "MivnPanelMarker" }, { " " } }
+			local item_col = #item_left[1][1] + #item_left[2][1] + 1
+			table.insert(item_left, { tr(sections[result.section].title) .. " › ", "MivnPanelMuted" })
+			table.insert(item_left, { tr(result.item.label), "MivnPanelLabel" })
+			local item_row = add(row_with_value(item_left, display(result.item)), item_hovered and "MivnPanelHover" or nil)
+			rows[#rows + 1] = { row = item_row, col = item_col, section = result.section, item = result.item }
+		end
+		if #results == 0 then
+			add({ { pad .. "   " }, { tr(text.no_results), "MivnPanelMuted" } })
+		end
+	end
+
 	-- Feedback: a standalone, highlighted row under the sections.
 	add({})
 	local feedback_hovered = #rows + 1 == state.hovered
@@ -737,12 +897,50 @@ local function build(width, open)
 	local feedback_row = add(row_with_value(feedback_left, { { " m ", "MivnPanelKey" } }), feedback_hovered and "MivnPanelHover" or nil)
 	rows[#rows + 1] = { row = feedback_row, col = feedback_col, feedback = true }
 
+	return lines, marks, rows
+end
+
+-- ─── Help area ──────────────────────────────────────────────────────────────
+-- The help of the hovered row lives in its own window, docked at the bottom
+-- of the panel, so it stays whole and in view however long the open section
+-- is (the list scrolls above it). Its height is the longest help of all, so
+-- the panel never jumps from one row to the next.
+
+local help_heights = {} -- cache: "<width>:<language>" → lines
+
+local function help_height(width)
+	local key = width .. ":" .. language
+	if not help_heights[key] then
+		local inner, longest = width - padding * 2, #wrap(tr(text.feedback_help), width - padding * 2)
+		for _, section in ipairs(sections) do
+			for _, item in ipairs(section.items) do
+				if item.help then
+					longest = math.max(longest, #wrap(tr(item.help), inner) + 1) -- + "restart" / "saved"
+				end
+			end
+		end
+		help_heights[key] = 3 + math.max(longest, 3) -- blank, rule, blank, text
+	end
+	return help_heights[key]
+end
+
+local function build_help(width, rows)
+	local lines, marks = {}, {}
+	local inner, pad = width - padding * 2, string.rep(" ", padding)
+	local function add(segments)
+		local line = ""
+		for _, segment in ipairs(segments) do
+			if segment[2] and segment[1] ~= "" then
+				marks[#marks + 1] = { #lines, #line, #line + #segment[1], segment[2] }
+			end
+			line = line .. segment[1]
+		end
+		lines[#lines + 1] = line
+	end
 	add({})
 	add({ { pad }, { string.rep("─", inner), "MivnPanelRule" } })
 	add({})
-	-- Fixed-height help area so the panel doesn't jump.
 	local current = rows[state.hovered]
-	local help_start = #lines
 	if current and current.feedback then
 		for _, line in ipairs(wrap(tr(text.feedback_help), inner)) do
 			add({ { pad }, { line, "MivnPanelLabel" } })
@@ -761,10 +959,7 @@ local function build(width, open)
 		local count = #vim.tbl_filter(function(item) return item.kind ~= "heading" end, section.items)
 		add({ { pad }, { count .. "  ·  " .. tr(section.summary), "MivnPanelSubtle" } })
 	end
-	while #lines - help_start < 3 do
-		add({})
-	end
-	return lines, marks, rows
+	return lines, marks
 end
 
 local function is_open()
@@ -773,6 +968,31 @@ end
 
 local geometry -- defined below (needs build)
 local resizing
+
+-- Docks the help window on the last rows of the panel (hidden while the
+-- panel is still growing open; settle() shows it once it is done).
+local function place_help()
+	if not (is_open() and view.help_win and vim.api.nvim_win_is_valid(view.help_win)) then
+		return
+	end
+	local height = vim.api.nvim_win_get_height(view.win)
+	local help = math.min(help_height(view.width), height)
+	vim.api.nvim_win_set_config(view.help_win, {
+		relative = "win", win = view.win, row = height - help, col = 0,
+		width = vim.api.nvim_win_get_width(view.win), height = math.max(help, 1),
+		hide = float.opening[view.win] ~= nil,
+	})
+end
+
+local function settle()
+	if not is_open() then
+		return
+	end
+	if float.opening[view.win] then
+		return vim.defer_fn(settle, 40)
+	end
+	place_help()
+end
 
 -- Follows the content height when a section opens or closes: glides with
 -- animations on, jumps otherwise.
@@ -794,6 +1014,7 @@ local function fit_height()
 	local function place(height)
 		local layout = float.center(target.width, height)
 		vim.api.nvim_win_set_config(win, { relative = "editor", row = layout.row, col = layout.col, width = layout.width, height = height })
+		place_help()
 	end
 	local animate = require("mivn.ui.animate")
 	if not animate.on() then
@@ -824,9 +1045,24 @@ local function render()
 	local lines, marks, rows = build(view.width, state.open)
 	view.rows = rows
 	state.hovered = math.max(1, math.min(state.hovered, #rows))
+	-- Blank lines under the list, as tall as the help window docked over them:
+	-- the last rows can scroll above it, and the cursor never goes under it.
+	local help = help_height(view.width)
+	vim.wo[view.win].scrolloff = help
 	vim.bo[view.buf].modifiable = true
-	vim.api.nvim_buf_set_lines(view.buf, 0, -1, false, lines)
+	vim.api.nvim_buf_set_lines(view.buf, 0, -1, false, vim.list_extend(vim.deepcopy(lines), vim.fn["repeat"]({ "" }, help)))
 	vim.bo[view.buf].modifiable = false
+	if view.help_buf and vim.api.nvim_buf_is_valid(view.help_buf) then
+		local help_lines, help_marks = build_help(view.width, rows)
+		vim.bo[view.help_buf].modifiable = true
+		vim.api.nvim_buf_set_lines(view.help_buf, 0, -1, false, help_lines)
+		vim.bo[view.help_buf].modifiable = false
+		vim.api.nvim_buf_clear_namespace(view.help_buf, namespace, 0, -1)
+		for _, mark in ipairs(help_marks) do
+			vim.api.nvim_buf_set_extmark(view.help_buf, namespace, mark[1], mark[2], { end_col = mark[3], hl_group = mark[4], priority = 200 })
+		end
+		place_help()
+	end
 	vim.api.nvim_buf_clear_namespace(view.buf, namespace, 0, -1)
 	for _, mark in ipairs(marks) do
 		if mark[2] then
@@ -889,8 +1125,10 @@ local function activate(direction)
 		end
 		return
 	end
-	if direction == -1 and row.item.kind ~= "enum" and row.item.kind ~= "number" and row.item.kind ~= "bool" then
-		toggle_section(row.section) -- h on a text item folds back to its section
+	if direction == -1 and row.item.kind ~= "enum" and row.item.kind ~= "number" and row.item.kind ~= "bool" and row.item.kind ~= "profile" then
+		if not filtering() then
+			toggle_section(row.section) -- h on a text item folds back to its section
+		end
 		return
 	end
 	change(row.item, direction)
@@ -898,6 +1136,9 @@ local function activate(direction)
 end
 
 local function jump_section(step)
+	if filtering() then
+		return
+	end
 	local current = view.rows[state.hovered] and view.rows[state.hovered].section or #sections
 	local target = (current - 1 + step) % #sections + 1
 	for position, row in ipairs(view.rows) do
@@ -907,16 +1148,78 @@ local function jump_section(step)
 	end
 end
 
+-- `/`: type to filter every setting. Enter keeps the filtered list (j/k, Enter,
+-- h/l work on it), Esc clears the filter. Reads keys itself (getcharstr) so
+-- the panel's single-key mappings don't swallow what is typed.
+local function search()
+	if not is_open() then
+		return
+	end
+	state.query = state.query or ""
+	state.typing, state.flash = true, nil
+	local keys = {
+		escape = "\27", accept = "\r", clear = "\21", word = "\23",
+		back = { vim.keycode("<BS>"), "\127", "\8" },
+		down = { vim.keycode("<Down>"), "\14", "\10" },
+		up = { vim.keycode("<Up>"), "\16" },
+	}
+	local function drawn()
+		render()
+		vim.cmd.redraw()
+	end
+	state.hovered = 1
+	drawn()
+	while is_open() do
+		local ok, key = pcall(vim.fn.getcharstr)
+		if not ok or key == keys.escape then
+			state.query = nil
+			break
+		elseif key == keys.accept then
+			if state.query == "" then
+				state.query = nil
+			end
+			break
+		end
+		local before = state.query
+		if vim.tbl_contains(keys.back, key) then
+			state.query = vim.fn.strcharpart(before, 0, math.max(vim.fn.strchars(before) - 1, 0))
+		elseif key == keys.clear then
+			state.query = ""
+		elseif key == keys.word then
+			state.query = before:gsub("%s*%S*$", "")
+		elseif vim.tbl_contains(keys.down, key) then
+			state.hovered = state.hovered + 1
+		elseif vim.tbl_contains(keys.up, key) then
+			state.hovered = state.hovered - 1
+		elseif (key:byte(1) or 0) >= 32 and key:byte(1) ~= 128 then
+			state.query = before .. key
+		end
+		if state.query ~= before then
+			state.hovered = 1
+		end
+		if is_open() then
+			state.hovered = (state.hovered - 1) % math.max(#view.rows, 1) + 1
+			drawn()
+		end
+	end
+	state.typing = false
+	if is_open() then
+		state.hovered = 1
+		render()
+	end
+end
+
 -- Tallest possible panel (largest section open), so the window never resizes.
 -- Window fitted to its content (the open section included), centered.
 function geometry()
 	local columns, lines = vim.o.columns, vim.o.lines - vim.o.cmdheight - 1
 	local width = math.max(math.min(72, columns - 6), math.min(columns - 2, 40))
-	return float.center(width, math.max(math.min(#(build(width, state.open)), lines - 4), 5))
+	local help = help_height(width)
+	return float.center(width, math.max(math.min(#(build(width, state.open)) + help, lines - 4), help + 2))
 end
 
 local function footer(width)
-	return float.hints({ { "j/k", tr(text.move) }, { "⏎", tr(text.change) }, { "h/l", tr(text.adjust) }, { "m", tr(text.feedback_key) }, { "e", tr(text.file) }, { "q", tr(text.close) } }, width)
+	return float.hints({ { "j/k", tr(text.move) }, { "⏎", tr(text.change) }, { "h/l", tr(text.adjust) }, { "/", tr(text.search) }, { "q", tr(text.close) }, { "m", tr(text.feedback_key) }, { "e", tr(text.file) } }, width)
 end
 
 local function map_keys(buf)
@@ -942,18 +1245,29 @@ local function map_keys(buf)
 	end
 	for index = 1, #sections do
 		map(section_key(index), function()
+			if filtering() then
+				return
+			end
 			state.open = nil
 			toggle_section(index)
 		end, "section " .. section_key(index))
 	end
+	map("/", search, "search")
 	map("m", function() M.feedback() end, "report a bug / suggest a feature")
 	map("e", function()
 		M.close()
 		require("mivn.settings").open_file()
 	end, "edit file")
-	for _, key in ipairs({ "q", "<Esc>" }) do
-		map(key, M.close, "close")
-	end
+	map("q", M.close, "close")
+	map("<Esc>", function()
+		if state.query ~= nil then
+			state.query = nil -- first Esc clears the filter
+			state.hovered = 1
+			render()
+		else
+			M.close()
+		end
+	end, "clear search / close")
 end
 
 function M.feedback()
@@ -964,8 +1278,12 @@ end
 function M.close()
 	vim.api.nvim_clear_autocmds({ group = group })
 	if view then
+		if view.help_win and vim.api.nvim_win_is_valid(view.help_win) then
+			vim.api.nvim_win_close(view.help_win, true)
+		end
 		float.close(view.win)
 		float.wipe(view.buf)
+		float.wipe(view.help_buf)
 	end
 	view = nil
 end
@@ -976,13 +1294,23 @@ function M.open()
 		return
 	end
 	language = require("mivn.settings").current().dashboard.language
+	state.query, state.typing = nil, false
 	local buf = float.buffer("mivn_settings")
 	local layout = geometry()
 	local win = float.open(buf, { layout = layout, title = tr(text.title) })
 	vim.api.nvim_win_set_config(win, { footer = footer(layout.width), footer_pos = "center" })
 	view = { buf = buf, win = win, width = layout.width, rows = {} }
+	-- Help window (see "Help area"), shown once the panel has finished opening.
+	view.help_buf = float.buffer()
+	view.help_win = vim.api.nvim_open_win(view.help_buf, false, {
+		relative = "win", win = win, row = 0, col = 0, width = layout.width, height = 1,
+		style = "minimal", focusable = false, zindex = 51, hide = true,
+	})
+	vim.wo[view.help_win].winhighlight = float.winhighlight()
+	vim.wo[view.help_win].wrap = false
 	map_keys(buf)
 	render()
+	settle()
 	view.opened = true -- later renders follow the content height (fit_height)
 
 	vim.api.nvim_create_autocmd("CursorMoved", {

@@ -144,11 +144,16 @@ function M.install()
 	local _, changes = git({ "status", "--porcelain", "--untracked-files=no" })
 	local stashed = false
 	if changes ~= "" then
+		-- `stash push` succeeds without stashing when only submodules or file modes
+		-- differ: compare the stash before and after, or `pop` would bring back an
+		-- older, unrelated stash of the user's.
+		local _, before = git({ "rev-parse", "-q", "--verify", "refs/stash" })
 		local ok, _, err = git({ "stash", "push", "--quiet", "-m", "MIVN update" })
 		if not ok then
 			return false, tr(text.failed, err)
 		end
-		stashed = true
+		local _, after = git({ "rev-parse", "-q", "--verify", "refs/stash" })
+		stashed = after ~= "" and after ~= before
 	end
 
 	local merged, _, merge_error = git({ "merge", "--ff-only", "--quiet", "@{u}" })
@@ -238,10 +243,10 @@ local function prompt(info)
 	local function install()
 		show({ { "" }, { tr(text.installing), "MivnPanelSubtle" }, { "" } }, {})
 		vim.cmd.redraw()
-		local ok, message, kept = M.install()
-		if not ok then
+		local ran, ok, message, kept = pcall(M.install)
+		if not ran or not ok then
 			close()
-			notify(message, vim.log.levels.ERROR)
+			notify(ran and message or tr(text.failed, tostring(ok)), vim.log.levels.ERROR)
 			return
 		end
 		local done = { { "" } }

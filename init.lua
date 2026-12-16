@@ -5,7 +5,7 @@ vim.g.mapleader = " "
 -- Bootstrap lazy.nvim
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
 if not vim.uv.fs_stat(lazypath) then
-	vim.fn.system({
+	local cloned, output = pcall(vim.fn.system, {
 		"git",
 		"clone",
 		"--filter=blob:none",
@@ -13,6 +13,15 @@ if not vim.uv.fs_stat(lazypath) then
 		"--branch=stable",
 		lazypath,
 	})
+	if not cloned or vim.v.shell_error ~= 0 then
+		-- First start without network (or git): say so instead of a "module not found".
+		vim.api.nvim_echo({
+			{ "MIVN: could not download lazy.nvim (plugin manager). Check git and your connection, then restart.\n", "ErrorMsg" },
+			{ tostring(output), "WarningMsg" },
+		}, true, {})
+		vim.fn.delete(lazypath, "rf")
+		return
+	end
 end
 vim.opt.rtp:prepend(lazypath)
 

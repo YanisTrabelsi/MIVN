@@ -59,6 +59,7 @@ local plugin_tables = {
 	lsp = { "mason", "capabilities", "servers" },
 	auto_session = { "setup", "suppressed_dirs" },
 	hlchunk = { "setup", "indent_colors" },
+	flash = { "setup" },
 	noice = { "setup", "cmdline_size", "popupmenu_position", "popupmenu_size" },
 }
 

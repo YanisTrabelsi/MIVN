@@ -76,7 +76,7 @@ return {
 							return vim.api.nvim_win_get_config(win).relative == ""
 						end, vim.api.nvim_tabpage_list_wins(0))
 						if vim.api.nvim_win_get_config(0).relative ~= "" or #normal > 1 then
-							vim.cmd("x")
+							vim.cmd.close() -- pending edits stay pending: saving applies them
 						else
 							require("oil").close()
 						end

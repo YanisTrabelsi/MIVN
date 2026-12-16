@@ -18,14 +18,20 @@ M.servers = {
 	{ name = "emmet_language_server", languages = { "html", "css" }, package = "emmet-language-server" },
 }
 
--- Tools (not servers) Mason installs for a language: formatters used by conform,
+-- Tools (not servers) Mason installs for a language: formatters and linters,
 -- each while `wanted(config)` is true.
 M.tools = {
 	{ package = "prettier", languages = { "javascript", "typescript", "html", "css" },
 		wanted = function(config) return config.plugins.conform end },
-	-- Wraps long Python lines (formatting.python_long_lines, mivn/long_lines.lua).
+	-- Python formatter of conform (ruff_format), also used to wrap long Python
+	-- lines (formatting.python_long_lines, mivn/long_lines.lua).
 	{ package = "ruff", languages = { "python" },
-		wanted = function(config) return config.formatting.python_long_lines end },
+		wanted = function(config) return config.plugins.conform or config.formatting.python_long_lines end },
+	-- Linters used by nvim-lint (plugins/nvim-lint.lua; selene's config in lint/selene/).
+	{ package = "flake8", languages = { "python" },
+		wanted = function(config) return config.plugins.lint end },
+	{ package = "selene", languages = { "lua" },
+		wanted = function(config) return config.plugins.lint end },
 }
 
 local function language_on(languages, config)
@@ -100,7 +106,11 @@ end
 -- list in plugin_options.lsp.ensure_installed; false = none), plus extra servers
 -- with `ensure_installed = true`.
 local function packages_to_install(config, registry)
-	local ensure = config.plugin_options.lsp.ensure_installed
+	local lsp_options = config.plugin_options.lsp
+	local ensure -- nil, false (never) or a list of names
+	if type(lsp_options) == "table" then
+		ensure = lsp_options.ensure_installed
+	end
 	local packages = {}
 	for _, server in ipairs(M.servers) do
 		local listed = type(ensure) == "table" and vim.tbl_contains(ensure, server.name)

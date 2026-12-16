@@ -1,0 +1,10 @@
+# Neovim's Lua: LuaJIT (Lua 5.1) plus the vim, jit and bit globals.
+---
+base: lua51
+globals:
+  vim:
+    any: true
+  jit:
+    any: true
+  bit:
+    any: true

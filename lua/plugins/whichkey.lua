@@ -32,6 +32,16 @@ return {
 		}) do
 			spec[#spec + 1] = group(unpack(entry))
 		end
+		-- Marked files (mivn/harpoon.lua): <Space>1…N take one line, "1-N", not N.
+		if settings.plugin_enabled("harpoon") then
+			local last = require("mivn.harpoon").max()
+			if last > 1 then
+				spec[#spec + 1] = { "<leader>1", desc = ("Marked files 1-%d"):format(last) }
+				for index = 2, last do
+					spec[#spec + 1] = { "<leader>" .. index, hidden = true }
+				end
+			end
+		end
 		local show_icons = options.icons ~= false
 		local setup = {
 			delay = options.delay or 300,

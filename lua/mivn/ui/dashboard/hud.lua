@@ -405,11 +405,46 @@ local function recent_files(max)
 	return list
 end
 
+-- Is the feature a tip needs on? A plugin name, or a setting path ("a.b.c").
+local function tip_applies(needs)
+	if not needs then
+		return true
+	end
+	local settings = require("mivn.settings")
+	if not needs:find(".", 1, true) then
+		return settings.plugin_enabled(needs)
+	end
+	local value = settings.current()
+	for key in needs:gmatch("[^.]+") do
+		if type(value) ~= "table" then
+			return false
+		end
+		value = value[key]
+	end
+	return value and true or false
+end
+
+local last_tip
 local function random_tip()
-	local tips = require("mivn.tips")
-	local list = tips[config().language] or tips.en
-	math.randomseed(os.time())
-	return list[math.random(#list)]
+	if not last_tip then
+		math.randomseed(vim.uv.hrtime())
+	end
+	local language = config().language
+	local list = {}
+	for _, tip in ipairs(require("mivn.tips")) do
+		if tip_applies(tip.needs) then
+			list[#list + 1] = tip[language] or tip.en
+		end
+	end
+	if #list == 0 then
+		return ""
+	end
+	local index = math.random(#list)
+	if #list > 1 and list[index] == last_tip then
+		index = index % #list + 1 -- never the same tip twice in a row
+	end
+	last_tip = list[index]
+	return last_tip
 end
 
 local function actions()

@@ -267,6 +267,12 @@ function M.apply()
 	set("MIVNTabSeparator", { fg = t.rule, bg = bar_bg })
 	set("MIVNTabCount", { fg = palette.muted, bg = bar_bg, italic = true })
 
+	-- ─── Flash (jump labels) ───────────────────────────────────────────────
+	set("FlashLabel", t.chip(primary))
+	set("FlashMatch", { fg = secondary, bg = selection })
+	set("FlashCurrent", { fg = palette.text, bg = selection, bold = true })
+	set("FlashBackdrop", { fg = palette.muted })
+
 	-- ─── Telescope ─────────────────────────────────────────────────────────
 	-- Filled search bar (border in the bar color reads as one solid block).
 	surface("Telescope")

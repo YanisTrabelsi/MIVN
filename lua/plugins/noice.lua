@@ -37,8 +37,12 @@ return {
 			popupmenu = {
 				enabled = options.popupmenu ~= false,
 			},
+			-- Hover and signature stay Neovim's, so they get the MIVN frame
+			-- (plugins/lsp.lua wraps open_floating_preview); progress: statusline spinner.
 			lsp = {
 				progress = { enabled = false },
+				hover = { enabled = false },
+				signature = { enabled = false },
 			},
 			views = {
 				cmdline_popup = {

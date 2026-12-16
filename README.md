@@ -96,6 +96,10 @@ The leader key is **Space**. Press it and wait: a popup lists every shortcut.
 | `Space` `o` `f` | file explorer (edit the list to rename, delete with `dd`, save to apply) |
 | `Space` `o` `t` | terminal (`Ctrl-D` closes it) |
 | `Space` `o` `s` | **settings panel** |
+| `Space` `o` `p` | **settings profiles**: list, `●` = active, `Enter` switches |
+| `Space` `a` / `Space` `1`–`5` / `Space` `h` | **marks**: mark or unmark the file · jump to the marked file · list (`d` remove, `J`/`K` reorder, `a` mark) |
+| `Enter` / `Backspace` | **select code**: `Enter` selects the word, expression or block under the cursor, again to go wider; `Backspace` narrower (Treesitter, else the language server; setting `editor.incremental_selection`) |
+| `s` + 1–2 letters | **jump** anywhere on screen: type the letters, then the label shown next to the match (`d` `s` … deletes up to it) |
 | `Space` `u` | undo history |
 | `Space` `l` `a` | quick fixes for the current line |
 | `Space` `q` `q` | quit |
@@ -109,6 +113,7 @@ Open the panel with `Space` `o` `s`, `s` on the start screen, or `:MivnSettings`
 | In the panel | Key |
 |---|---|
 | Move | `j` / `k` (`Tab` jumps to the next section) |
+| Search a setting | `/`, then type (label, help or section; English or French). `Enter` keeps the results, `Esc` clears them |
 | Open a section | `Enter`, or its key: `1`–`9`, then `a`, `b`, `c` |
 | Change a value | `Enter` (toggle, next choice, or type a value), `h` / `l` to step |
 | Open the settings file | `e` |
@@ -129,10 +134,11 @@ The panel has twelve sections (keys `1`–`9`, then `a`, `b`, `c`):
 | 9 | Diagnostics | how errors are shown in the code |
 | a | Languages | which language servers run; "Uninstall when off" also removes a disabled language's server from Mason (reinstalled when turned back on); "Python: wrap long lines" (below) |
 | b | Plugins | turn each plugin on or off (restart needed) |
-| c | Advanced | updates, opening the settings file |
+| c | Advanced | profiles (see below), updates, opening the settings file |
 
 - **Changes apply at once.** Plugin switches and a few styles need a restart, and the panel says so.
 - **One file holds everything.** It is `lua/mivn/user_config.lua`, created on the first start from [the template](lua/mivn/settings/user_config_template.lua), commented section by section, and the panel writes into it without touching your comments. Plugin options (Telescope layout, LSP servers, formatters…) are set only in this file: open it with `e` in the panel or `:MivnSettingsFile`.
+- **Profiles**: in the panel → Advanced, the **Profile** row switches at once with `h` / `l` (`‹ demo ›`, `modified` when the settings match no profile). `Space` `o` `p` (or `:MivnProfile`, or **All profiles** in the panel) opens the list of every profile, `●` on the active one; `Enter` switches to the hovered profile and the list stays open, so you can try them one after the other (`s` save the current settings, `d` delete, `x` export, `i` import). A profile is a named set of settings, written into `user_config.lua` in one go. Built in, from the quietest to the busiest (each one decides every on-screen element: bars, number column, effects, animations, key history, diagnostics, start screen; colors, tabs, clipboard and the like stay yours): `zen` only the text (no bar, number, sign, diagnostic message, spell mark, effect, motion or key history; errors only, underlined) · `writing` zen for prose (spell check, the file name at the bottom, no error marks) · `focus` code only (mode, file and errors in the status bar, relative numbers, warnings and errors, the current block framed, other windows dimmed; no tab bar, git, winbar, effects, motion or key history) · `minimal` sober but complete (plain status and tab bars, git branch and signs, numbers, diagnostics; no effects or motion) · `perf` your look minus what costs (motion, live effects, key history, live dashboard panels) · `present` screen sharing (the keys you type shown, absolute numbers, file paths, the bars without clock or gauges, nothing dimmed, no motion) · `classic` plain Vim (single borders, plain bars, no icons, pills, effects or motion) · `demo` everything on, with slower motion, inlay hints and the glowing start screen · `default` MIVN's defaults (colors, flavour, dashboard title and language included). Built-in profiles never change plugins or languages, and each one starts from your own settings: the first time you switch to one, your settings are kept as the profile `custom`, so going from `zen` to `focus` doesn't keep zen's hidden bars, and switching to `custom` gives you your setup back. `:MivnProfile save <name>` keeps every setting of the moment (in `~/.local/share/mivn/profiles/`); applying it restores them. No profile ever touches plugins, languages, installs or updates: switching those installs or deletes files. Before each apply, the settings are kept as `previous`: `:MivnProfile apply previous` undoes. `:MivnProfile export <name|current> <file>` writes a profile to share, `:MivnProfile import <file> [name]` adds one (only known settings are kept; the file runs without access to Neovim or your files; an exported built-in such as `mivn-profile-zen.lua` is imported as `zen-imported`). Also `delete <name>` and `list`. Plugin options are not part of profiles.
 - **Mistakes are harmless.** A wrong value falls back to its default. If the file has a syntax error, MIVN keeps the last valid settings and tells you.
 - **Arrow keys are off on purpose.** To turn them back on, MIVN asks you to type an exact confession.
 
@@ -278,6 +284,7 @@ Deleted files go to the trash.
 **Languages.** Servers start on their own for Python (Pyright), C/C++ (clangd), Lua, Bash, JavaScript/TypeScript (`ts_ls`, also JSX/TSX), HTML (`html` + Emmet), CSS (`cssls` + Emmet) and Assembly (`asm-lsp`, when installed). Turn them on or off under settings → Languages.
 
 - **Python**: formatted with Ruff on save (switch `conform`), checked with Flake8 (switch `lint`).
+- **Lua**: checked with selene (switch `lint`), installed by Mason while the `lsp` plugin is on. Without a `selene.toml` in the project (searched upward from the file), MIVN's own config applies: Lua 5.1/LuaJIT with Neovim's `vim` global.
   **Wrap long lines** (settings → Languages, `formatting.python_long_lines`, off by default): on save, lines longer than Flake8 allows (79 characters, or `max-line-length` in the project's `.flake8`, `setup.cfg` or `tox.ini`, found from Neovim's working folder like Flake8 does; nothing if that file ignores E501) are wrapped. Code goes through `ruff format --range`, so only the statement holding a long line is rewritten, quotes kept; comments alone on their line are split between words; long strings, docstrings and tool comments (`# noqa`, `# pylint: …`) stay as they are. With `conform` on, its whole-file Ruff pass uses the same limit. Mason installs Ruff while the `lsp` plugin is on (or put `ruff` on your PATH); the switch loads conform even when `conform` is off (restart the first time). A save wraps what fits in conform's `timeout_ms`; the next save goes on.
 - **JavaScript, TypeScript, HTML, CSS/SCSS**: formatted with Prettier on save (switch `conform`; a project's own Prettier and `.prettierrc` are used when present), indented with 2 spaces. Emmet expands abbreviations such as `ul>li*3` from the completion menu. Change formatters per filetype in `plugin_options.conform.formatters_by_ft` (`{}` turns one off).
 - **Assembly**: labels and directives stay at column 0. Set the target (for example ARM64) in a project `.asm-lsp.toml`:
@@ -318,7 +325,7 @@ In the panel: `Enter` / `l` / `h` open and fold, `s` edits a value, `y` copies i
 
 **Start screen.**
 
-- **Content** (style `hud`): live panels in the spirit of btop: cpu (usage graph, per-core bars, load), memory (meter, graph, Neovim's own use), system (OS, uptime, session time, plugins, startup time), project (folder, git branch, changes, last commit), menu and recent files; the clock and a random tip from [`lua/mivn/tips.lua`](lua/mivn/tips.lua). Style `minimal` keeps the menu and recent files. Panels that do not fit the window are dropped.
+- **Content** (style `hud`): live panels in the spirit of btop: cpu (usage graph, per-core bars, load), memory (meter, graph, Neovim's own use), system (OS, uptime, session time, plugins, startup time), project (folder, git branch, changes, last commit), menu and recent files; the clock and a random tip from [`lua/mivn/tips.lua`](lua/mivn/tips.lua) (more than 170, only for the features turned on, never the same twice in a row). Style `minimal` keeps the menu and recent files. Panels that do not fit the window are dropped.
 - **Animations**: logo color wave, title glow, a light sweeping the separator, gliding meters, and an opening from the center: two light bars slide out to both sides, revealing the panels (~300 ms; keys work at once) (settings → Dashboard). They slow down when Neovim loses focus and stop when the start screen is hidden.
 - **Keys**: `j` / `k` (or `Tab`) to move, `Enter` or double-click to open, `f` `r` `g` `c` `s` `l` `q` for the menu, `1`–`7` for recent files.
 - **Contributors**: press `l` for the leaderboard (data in [`lua/mivn/contributors.lua`](lua/mivn/contributors.lua)).
@@ -346,6 +353,8 @@ Each plugin can be turned off in settings → Plugins (or `plugins` in `user_con
 | `conform` | conform.nvim | formatting on save |
 | `lint` | nvim-lint | linting |
 | `hlchunk` | hlchunk.nvim | indent guides, current block |
+| `harpoon` | MIVN's own | marked files per project (`plugin_options.harpoon.max`, 1–9, default 5) |
+| `flash` | flash.nvim | `s` + 1–2 letters, then a label: jump anywhere on screen (also after `d`, `y`, `v`); replaces Vim's `s` |
 | `render_markdown` | render-markdown.nvim | Markdown rendering |
 | `python_debug` | nvim-dap, nvim-dap-python, nvim-dap-virtual-text, mason-nvim-dap | Python debugger (MIVN's own interface) |
 

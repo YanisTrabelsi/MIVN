@@ -33,12 +33,24 @@ function M.setup()
 
 	vim.keymap.set("n", "<Space>", "<Nop>", { silent = true }) -- leader only
 	map("<leader>os", "<cmd>MivnSettings<cr>", "Edit MIVN settings")
+	map("<leader>op", function() require("mivn.ui.profiles").toggle() end, "Settings profiles (switch)")
 	map("<leader>oc", function()
 		vim.cmd.edit(vim.fn.fnameescape(vim.fn.stdpath("config") .. "/init.lua"))
 	end, "Edit Neovim config")
 	if settings.plugin_enabled("undotree") then
 		map("<leader>u", function() require("mivn.ui.undotree").toggle() end, "Undo history (j/k previews states)")
 	end
+	if settings.plugin_enabled("harpoon") then
+		map("<leader>a", function() require("mivn.harpoon").toggle() end, "Mark / unmark this file")
+		map("<leader>h", function() require("mivn.ui.harpoon").toggle() end, "Marked files")
+		for index = 1, require("mivn.harpoon").max() do
+			map("<leader>" .. index, function() require("mivn.harpoon").jump(index) end, "Go to marked file " .. index)
+		end
+	end
+	-- Incremental selection (mivn/selection.lua; editor.incremental_selection).
+	vim.keymap.set("n", "<CR>", function() require("mivn.selection").start() end, { desc = "Select the code under the cursor" })
+	vim.keymap.set("x", "<CR>", function() require("mivn.selection").grow() end, { desc = "Grow the selection one level" })
+	vim.keymap.set("x", "<BS>", function() require("mivn.selection").shrink() end, { desc = "Shrink the selection back" })
 	map("<leader>ww", "<cmd>update<cr>", "Save buffer")
 	map("<leader>wh", "<cmd>wincmd h<cr>", "Focus left window")
 	map("<leader>wj", "<cmd>wincmd j<cr>", "Focus lower window")

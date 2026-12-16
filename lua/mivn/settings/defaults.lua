@@ -41,7 +41,7 @@ return {
 		smart_case = false, search_highlight = true, split_right = false, split_below = false,
 		persistent_undo = false, spell = false, spell_language = "en", inlay_hints = false,
 		smooth_scroll = false, animated_scroll = true, timeout_ms = 1000, update_time_ms = 4000,
-		highlight_yank = true, restore_cursor = true, trim_whitespace = false,
+		highlight_yank = true, restore_cursor = true, trim_whitespace = false, incremental_selection = true,
 	},
 	diagnostics = {
 		virtual_text = true, virtual_lines = false, underline = true, update_in_insert = false,
@@ -90,6 +90,7 @@ return {
 		autopairs = true, conform = true, lint = true, lsp = true,
 		completion = true, luasnip = true, friendly_snippets = true,
 		auto_session = true, undotree = true, hlchunk = true, render_markdown = true, python_debug = true,
+		flash = true, harpoon = true,
 	},
 	-- Free-form, per plugin: read by each spec in lua/plugins/.
 	plugin_options = {},

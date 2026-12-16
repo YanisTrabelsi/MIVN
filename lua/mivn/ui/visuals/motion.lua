@@ -277,7 +277,8 @@ local function typing_glow()
 		local oldest = table.remove(glows, 1)
 		pcall(api.nvim_buf_del_extmark, oldest.buf, glow_ns, oldest.id)
 	end
-	if not glow_loop then
+	-- `stopped` without our reset: the step failed once (animate.loop stops it).
+	if not glow_loop or glow_loop.stopped then
 		glow_loop = animate().loop(40, glow_step)
 	end
 end

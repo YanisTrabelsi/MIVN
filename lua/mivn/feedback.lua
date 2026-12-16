@@ -20,10 +20,13 @@ local namespace = vim.api.nvim_create_namespace("mivn_feedback")
 
 local function system_info()
 	local version = vim.version()
-	local commit = vim.system({ "git", "-C", vim.fn.stdpath("config"), "rev-parse", "--short", "HEAD" }, { text = true }):wait(2000)
+	-- vim.system throws when git is missing: the message must still go.
+	local ok, commit = pcall(function()
+		return vim.system({ "git", "-C", vim.fn.stdpath("config"), "rev-parse", "--short", "HEAD" }, { text = true }):wait(2000)
+	end)
 	local uname = vim.uv.os_uname()
 	return ("MIVN %s · Neovim %d.%d.%d · %s %s"):format(
-		commit.code == 0 and vim.trim(commit.stdout) or "unknown",
+		ok and commit.code == 0 and vim.trim(commit.stdout) or "unknown",
 		version.major, version.minor, version.patch, uname.sysname, uname.release)
 end
 

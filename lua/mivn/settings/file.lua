@@ -90,24 +90,89 @@ function M.insert(lines, path, value)
 	return false
 end
 
--- Writes `value` at `path` in the file. Returns true, or false and a reason.
-function M.write(file, path, value)
+-- A one-line `return { … }` split over lines, so tables can be added inside it.
+local function expand_return(lines)
+	for index, line in ipairs(lines) do
+		local indent, inner = line:match("^(%s*)return%s*{(.*)}%s*$")
+		if indent then
+			local split = { indent .. "return {" }
+			inner = vim.trim(inner)
+			if inner ~= "" then
+				split[#split + 1] = indent .. "\t" .. inner .. (inner:match(",$") and "" or ",")
+			end
+			split[#split + 1] = indent .. "}"
+			for offset = #split, 1, -1 do
+				table.insert(lines, index + 1, split[offset])
+			end
+			table.remove(lines, index)
+			return
+		end
+		if line:match("^%s*return") then
+			return
+		end
+	end
+end
+
+-- The edit is line-based: a compact layout (several settings on one line, inline
+-- tables) can defeat it. Run the new text and read each value back before writing.
+local function verify(lines, entries)
+	local chunk = load(table.concat(lines, "\n"), "=user_config.lua", "t", setmetatable({}, { __index = _G }))
+	local ok, config = pcall(chunk or error)
+	if not ok or type(config) ~= "table" then
+		return false
+	end
+	for _, entry in ipairs(entries) do
+		local value = config ---@type any
+		for _, key in ipairs(entry[1]) do
+			if type(value) ~= "table" then
+				value = nil
+				break
+			end
+			value = value[key]
+		end
+		if value ~= entry[2] then
+			return false, entry[1]
+		end
+	end
+	return true
+end
+
+-- Writes every { path, value } of `entries` in the file, in one write. Returns
+-- true, or false and a reason (then nothing is written).
+function M.write_many(file, entries)
 	local bufnr = vim.fn.bufnr(file)
 	if bufnr ~= -1 and vim.bo[bufnr].modified then
 		return false, "user_config.lua has unsaved edits; save them first."
 	end
 	local lines = vim.fn.readfile(file)
-	local index = M.find_line(lines, path)
-	if index then
-		lines[index] = M.replace_value(lines[index], path[#path], value)
-	elseif not M.insert(lines, path, value) then
-		return false, "`" .. table.concat(path, ".") .. "` is missing from user_config.lua; add it there."
+	expand_return(lines)
+	for _, entry in ipairs(entries) do
+		local path, value = entry[1], entry[2]
+		local index = M.find_line(lines, path)
+		if index then
+			lines[index] = M.replace_value(lines[index], path[#path], value)
+		elseif not M.insert(lines, path, value) then
+			return false, "`" .. table.concat(path, ".") .. "` is missing from user_config.lua; add it there."
+		end
 	end
-	vim.fn.writefile(lines, file)
+	local valid, failed = verify(lines, entries)
+	if not valid then
+		local where = failed and ("`" .. table.concat(failed, ".") .. "`") or "this setting"
+		return false, "user_config.lua is laid out in a way MIVN cannot edit safely (several settings on one line?): change "
+			.. where .. " there by hand."
+	end
+	if not pcall(vim.fn.writefile, lines, file) then
+		return false, "user_config.lua could not be written."
+	end
 	if bufnr ~= -1 then
 		vim.api.nvim_buf_call(bufnr, function() vim.cmd("silent! checktime") end)
 	end
 	return true
+end
+
+-- Writes `value` at `path` in the file. Returns true, or false and a reason.
+function M.write(file, path, value)
+	return M.write_many(file, { { path, value } })
 end
 
 return M

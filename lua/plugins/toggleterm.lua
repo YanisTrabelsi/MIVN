@@ -19,6 +19,9 @@ return {
 		local setup = {
 			open_mapping = options.open_mapping or [[<leader>ot]],
 			insert_mappings = options.insert_mappings == true,
+			-- <Space>ot also hides the terminal from inside it (each space typed then
+			-- waits briefly for "ot"); false = only after C-Space.
+			terminal_mappings = options.terminal_mappings ~= false,
 			direction = options.direction or require("mivn.ui.style").get("terminal"),
 			size = function(term)
 				if term.direction == "horizontal" then

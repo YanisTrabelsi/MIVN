@@ -37,6 +37,7 @@ local text = {
 	no_change = { en = "No change in the text.", fr = "Aucun changement dans le texte." },
 	no_history = { en = "MIVN: no changes to browse in this file yet.", fr = "MIVN : aucune modification à parcourir dans ce fichier." },
 	not_file = { en = "MIVN: the undo history works on a file.", fr = "MIVN : l'historique fonctionne sur un fichier." },
+	too_small = { en = "MIVN: the window is too small for the undo history.", fr = "MIVN : la fenêtre est trop petite pour l'historique." },
 	no_copy = { en = "(changes unavailable)", fr = "(changements indisponibles)" },
 }
 
@@ -525,6 +526,11 @@ function M.open()
 		count = count + 1
 	end
 	local layout = geometry(count)
+	if layout.list.height < 1 then
+		view = nil
+		vim.notify(tr(text.too_small), vim.log.levels.INFO)
+		return
+	end
 
 	view.diff_buf = float.buffer("mivn_undotree_diff")
 	view.diff_win = float.open(view.diff_buf, {
@@ -544,8 +550,6 @@ function M.open()
 			start_index = index
 		end
 	end
-	hover(start_index)
-
 	local function map(lhs, rhs)
 		vim.keymap.set("n", lhs, rhs, { buffer = view.list_buf, nowait = true, silent = true })
 	end
@@ -554,6 +558,13 @@ function M.open()
 	map("<Esc>", function() close(false) end)
 	map("l", "<Nop>")
 	map("h", "<Nop>")
+	-- Keys first: if the first state cannot be shown, the windows still close.
+	local shown, err = pcall(hover, start_index)
+	if not shown then
+		close(false)
+		vim.notify("MIVN: " .. tostring(err), vim.log.levels.WARN)
+		return
+	end
 
 	api.nvim_create_autocmd("CursorMoved", {
 		group = group,

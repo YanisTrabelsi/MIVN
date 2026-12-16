@@ -1,26 +1,35 @@
 -- Themed cursor: terminal cursor color plus a drawn block in Normal/Visual modes.
+-- The TUI runs in its own process since Neovim 0.10: the editor's stdout is not
+-- the terminal, so escape sequences go through nvim_ui_send to a terminal UI.
 local function terminal_ok()
-	local term = vim.env.TERM or ""
-	return vim.fn.has("gui_running") == 0 and vim.fn.has("ttyout") == 1 and term ~= "" and term ~= "dumb"
+	if vim.fn.has("gui_running") == 1 or not vim.api.nvim_ui_send then
+		return false
+	end
+	for _, ui in ipairs(vim.api.nvim_list_uis()) do
+		if ui.stdout_tty and (ui.term_name or "") ~= "dumb" then
+			return true
+		end
+	end
+	return false
+end
+
+local function send(sequence)
+	if terminal_ok() then
+		pcall(vim.api.nvim_ui_send, sequence)
+	end
 end
 
 -- OSC 12 sets the terminal's cursor color; OSC 112 gives it back on exit.
 local function update_cursor_color()
-	if terminal_ok() then
-		io.write("\27]12;" .. require("mivn.settings").current().theme.colors.primary .. "\7")
-		io.flush()
-	end
+	send("\27]12;" .. require("mivn.settings").current().theme.colors.primary .. "\7")
 end
 
 local group = vim.api.nvim_create_augroup("MivnCursorColor", { clear = true })
-vim.api.nvim_create_autocmd("VimEnter", { group = group, callback = update_cursor_color })
+vim.api.nvim_create_autocmd({ "VimEnter", "UIEnter" }, { group = group, callback = update_cursor_color })
 vim.api.nvim_create_autocmd("VimLeave", {
 	group = group,
 	callback = function()
-		if terminal_ok() then
-			io.write("\27]112\7")
-			io.flush()
-		end
+		send("\27]112\7")
 	end,
 })
 vim.api.nvim_create_autocmd("User", {

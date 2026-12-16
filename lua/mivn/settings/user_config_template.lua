@@ -42,7 +42,7 @@ return {
 
 	-- Look of each part of MIVN. The dashboard style is set in its own section.
 	styles = {
-		borders     = "rounded",  -- every window: "rounded" · "single" · "double" · "bold" · "solid" · "brackets" (corners only, HUD) · "brackets" (corners only)
+		borders     = "rounded",  -- every window: "rounded" · "single" · "double" · "bold" · "solid" · "brackets" (corners only, HUD)
 		titles      = "pill",     -- window titles: "pill" (colored chip) · "text"
 		statusline  = "pills",    -- "pills" · "powerline" · "blocks" · "minimal"
 		tabline     = "pills",    -- "pills" · "powerline" · "blocks" · "minimal"
@@ -118,6 +118,7 @@ return {
 		highlight_yank = true,     -- flash the text you copy
 		restore_cursor = true,     -- reopen files where you left them
 		trim_whitespace = false,   -- remove trailing spaces on save
+		incremental_selection = true, -- Enter selects the code block under the cursor, again = wider; Backspace = narrower
 
 		-- Display
 		line_numbers = true,       -- show line numbers
@@ -293,6 +294,8 @@ return {
 		noice           = true,  -- floating command line
 		which_key       = true,  -- shows shortcuts after <Space>
 		hlchunk         = true,  -- indent guides, current block highlight
+		flash           = true,  -- jump anywhere on screen with s + letters
+		harpoon         = true,  -- marked files: <Space>a mark, <Space>1-5 jump, <Space>h list
 		render_markdown = true,  -- pretty Markdown headings, lists, code
 
 		-- Navigate
@@ -310,7 +313,7 @@ return {
 		friendly_snippets = true, -- extra community snippets
 		autopairs       = true, -- auto-close ( [ { " '
 		conform         = true, -- format on save: Python (Ruff), JS/TS/HTML/CSS (Prettier)
-		lint            = true,  -- Python warnings with Flake8
+		lint            = true,  -- warnings: Python (Flake8), Lua (selene)
 		python_debug    = true,  -- Python debugger  (<Space>dd)
 	},
 
@@ -374,6 +377,7 @@ return {
 			winblend = 0,                         -- > 0 also shows the code behind  (0 – 100)
 			shade_terminals = false,
 			insert_mappings = false,
+			terminal_mappings = true,             -- open_mapping also inside the terminal (each space typed waits briefly); false = only after C-Space
 			setup = {},
 		},
 
@@ -407,7 +411,7 @@ return {
 		},
 
 		lint = {
-			linters_by_ft = { python = { "flake8" } },
+			linters_by_ft = { python = { "flake8" }, lua = { "selene" } }, -- added to MIVN's; {} turns one off
 			events = { "BufEnter", "BufWritePost" },
 		},
 
@@ -427,6 +431,15 @@ return {
 			auto_save = true,
 			auto_restore = false,                 -- true = reopen files on start
 			suppressed_dirs = { "~/", "~/Projects", "~/Downloads", "/" }, -- never save here
+			setup = {},
+		},
+
+		harpoon = {
+			max = 5,                              -- files you can mark per project (1–9)
+		},
+
+		flash = {
+			labels = "asdfghjklqwertyuiopzxcvbnm", -- letters used to label matches
 			setup = {},
 		},
 

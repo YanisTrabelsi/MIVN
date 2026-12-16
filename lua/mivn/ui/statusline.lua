@@ -27,7 +27,7 @@ local special = {
 	mivn_settings = { "Settings", "\u{f013}" }, mivn_contributors = { "Contributors", "\u{f091}" },
 	dashboard = { "Dashboard", "\u{f009}" }, TelescopePrompt = { "Search", "\u{f002}" },
 	lazy = { "Plugins", "\u{f1e6}" }, mason = { "Mason", "\u{f487}" }, help = { "Help", "\u{f059}" },
-	mivn_undotree = { "Undo history", "\u{f1da}" }, qf = { "Quickfix", "\u{f0ca}" }, checkhealth = { "Health", "\u{f21e}" },
+	mivn_harpoon = { "Harpoon", "\u{f02e}" }, mivn_profiles = { "Profiles", "\u{f0c5}" }, mivn_undotree = { "Undo history", "\u{f1da}" }, qf = { "Quickfix", "\u{f0ca}" }, checkhealth = { "Health", "\u{f21e}" },
 }
 
 local diagnostic_icons = {
@@ -97,8 +97,12 @@ local function refresh_diff(buf)
 	pcall(vim.system, { "git", "diff", "--numstat", "--", vim.fn.fnamemodify(file, ":t") },
 		{ cwd = vim.fn.fnamemodify(file, ":h"), text = true }, function(result)
 			local added, removed = (result.stdout or ""):match("^(%d+)%s+(%d+)")
-			diffs[buf] = { tonumber(added) or 0, tonumber(removed) or 0 }
-			vim.schedule(function() vim.cmd.redrawstatus() end)
+			vim.schedule(function()
+				if vim.api.nvim_buf_is_valid(buf) then -- not for a buffer wiped meanwhile
+					diffs[buf] = { tonumber(added) or 0, tonumber(removed) or 0 }
+					vim.cmd.redrawstatus()
+				end
+			end)
 		end)
 end
 local status_group = vim.api.nvim_create_augroup("MivnStatusExtras", { clear = true })
@@ -129,7 +133,7 @@ vim.api.nvim_create_autocmd("LspProgress", {
 			progress[token] = { title = value.title or (progress[token] or {}).title, percent = value.percentage, at = vim.uv.now() }
 		end
 		local animate = require("mivn.ui.animate")
-		if next(progress) and not spinning and animate.on("lsp_spinner") then
+		if next(progress) and (not spinning or spinning.stopped) and animate.on("lsp_spinner") then
 			spinning = animate.loop(12, function()
 				for key, entry in pairs(progress) do
 					if vim.uv.now() - entry.at > 30000 then
