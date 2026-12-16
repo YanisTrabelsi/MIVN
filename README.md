@@ -23,7 +23,7 @@
 | **git** | installs the plugins, and lets MIVN update itself |
 | A **[Nerd Font](https://www.nerdfonts.com/)** in your terminal | icons, rounded status bar |
 | **[ripgrep](https://github.com/BurntSushi/ripgrep)** (`rg`) | text search in files |
-| *Optional:* Ruff, Flake8 | Python formatting and warnings (Mason installs Ruff when "Python: wrap long lines" is on) |
+| *Optional:* Ruff, Flake8 | Python formatting and warnings (Mason installs Ruff with the conform plugin or "Python: wrap long lines", Flake8 with the lint plugin) |
 | *Optional:* **Node.js** (`npm`) | JavaScript, TypeScript, HTML and CSS servers and Prettier (Mason installs them with npm) |
 | *Optional:* `asm-lsp` (`brew install asm-lsp` or `cargo install asm-lsp`) | Assembly completion and docs |
 
