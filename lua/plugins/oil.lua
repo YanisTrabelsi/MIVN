@@ -69,16 +69,34 @@ return {
 				["<C-p>"] = "actions.preview",
 				["<C-c>"] = "actions.close",
 				-- Close: the window if there are others (float, sidebar), else go back to the file.
+				-- With pending edits (new, renamed, deleted files), ask first: apply, drop or stay.
 				["q"] = {
 					desc = "Close",
 					callback = function()
-						local normal = vim.tbl_filter(function(win)
-							return vim.api.nvim_win_get_config(win).relative == ""
-						end, vim.api.nvim_tabpage_list_wins(0))
-						if vim.api.nvim_win_get_config(0).relative ~= "" or #normal > 1 then
-							vim.cmd.close() -- pending edits stay pending: saving applies them
-						else
-							require("oil").close()
+						local oil = require("oil")
+						local function close()
+							local normal = vim.tbl_filter(function(win)
+								return vim.api.nvim_win_get_config(win).relative == ""
+							end, vim.api.nvim_tabpage_list_wins(0))
+							if vim.api.nvim_win_get_config(0).relative ~= "" or #normal > 1 then
+								vim.cmd.close()
+							else
+								oil.close()
+							end
+						end
+						if not vim.bo.modified then
+							return close()
+						end
+						local choice = vim.fn.confirm("Apply the changes to your files?", "&Yes\n&No\n&Cancel", 1)
+						if choice == 1 then
+							oil.save(nil, function(err)
+								if not err then
+									close()
+								end
+							end)
+						elseif choice == 2 then
+							oil.discard_all_changes()
+							close()
 						end
 					end,
 				},

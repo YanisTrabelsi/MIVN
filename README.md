@@ -261,7 +261,7 @@ Without the leader:
 | `Ctrl-D` / `Ctrl-U` | scroll the preview |
 | `Esc` | close |
 
-**File explorer (Oil).** A folder is a text buffer: rename by editing a line, delete with `dd`, create by typing a name, then save (`:w`) to apply.
+**File explorer (Oil).** A folder is a text buffer: rename by editing a line, delete with `dd`, create by typing a name, then save (`:w`) to apply. Closing with `q` while changes are pending asks first: apply them, drop them, or stay.
 
 | Key | Action |
 |---|---|
