@@ -1,15 +1,26 @@
 # MIVN
 
-**MIVN Is Very Nice**: a ready-to-use Neovim setup. It starts in about 35 ms and keeps one look across every window. It has a settings panel, so nothing has to be configured in Lua, and it updates itself.
+**MIVN Is Very Nice**: a ready-to-use Neovim setup. It starts in about 35 ms, keeps one look across every window, and updates itself. Every common option is in a settings panel (`Space` `o` `s`), in English or French, so you never have to write Lua.
 
-- **Find anything**: files, text, buffers and Git history with Telescope; folders you edit like text with Oil.
-- **Code**: language servers for Python, C/C++, Lua, Bash and Assembly; completion, 150+ snippets, formatting, linting and a Python debugger.
-- **Comfort**: auto-save, smooth scrolling, a floating terminal, sessions per folder, undo history as a tree.
-- **Your way**: every option, color and style is in a settings panel (`Space` `o` `s`), in English or French.
+This page is the full manual. New here? Read [Install](#install), then [First steps](#first-steps). The rest is there to look things up.
 
----
+## Contents
 
-**Contents:** [Install](#install) · [Update](#update) · [First steps](#first-steps) · [Settings](#settings) · [Look and styles](#look-and-styles) · [Keys](#keys) · [Features](#features) · [Plugins](#plugins) · [Commands](#commands) · [Troubleshooting](#troubleshooting) · [For contributors](#for-contributors)
+- **Start:** [Install](#install) · [First steps](#first-steps) · [Update](#update) · [Uninstall](#uninstall)
+- **Use:** [Keys](#keys) · [Search](#search) · [File explorer](#file-explorer) · [Marked files](#marked-files) · [Jump and select](#jump-and-select) · [Saving and undo](#saving-and-undo) · [Completion and snippets](#completion-and-snippets) · [Languages](#languages) · [Python debugger](#python-debugger) · [Terminal](#terminal) · [Sessions](#sessions) · [Start screen](#start-screen)
+- **Customize:** [Settings](#settings) · [Profiles](#profiles) · [Recipes](#recipes) · [Plugins](#plugins) · [Settings reference](#settings-reference)
+- **Help:** [Commands](#commands) · [Files and folders](#files-and-folders) · [Troubleshooting](#troubleshooting) · [Report a bug](#report-a-bug) · [For contributors](#for-contributors)
+
+| I want to… | Go to |
+|---|---|
+| find a shortcut | press `Space` and wait, or see [Keys](#keys) |
+| change a color, a border or a bar | [Settings](#settings), sections Appearance, Styles and Interface |
+| get a calmer screen | [Profiles](#profiles): `zen`, `focus` or `minimal` |
+| turn off formatting on save | [Recipes](#recipes) |
+| add a programming language | [Recipes](#recipes) |
+| know why something does not work | [Troubleshooting](#troubleshooting) |
+
+**How keys are written:** `Space` `f` `g` means press the three keys one after the other. `Ctrl-D` means hold Ctrl and press D.
 
 ---
 
@@ -17,28 +28,37 @@
 
 ### Requirements
 
-| Needed | Why |
+| Program | Needed for |
 |---|---|
-| **Neovim 0.12** or newer | MIVN uses its newest APIs |
-| **git** | installs the plugins, and lets MIVN update itself |
-| A **[Nerd Font](https://www.nerdfonts.com/)** in your terminal | icons, rounded status bar |
-| **[ripgrep](https://github.com/BurntSushi/ripgrep)** (`rg`) | text search in files |
-| *Optional:* Ruff, Flake8 | Python formatting and warnings (Mason installs Ruff with the conform plugin or "Python: wrap long lines", Flake8 with the lint plugin) |
-| *Optional:* **Node.js** (`npm`) | JavaScript, TypeScript, HTML and CSS servers and Prettier (Mason installs them with npm) |
-| *Optional:* `asm-lsp` (`brew install asm-lsp` or `cargo install asm-lsp`) | Assembly completion and docs |
+| **[Neovim](https://neovim.io/) 0.12** or newer | everything |
+| **git** and **curl** | downloading MIVN and its plugins, updates |
+| A **[Nerd Font](https://www.nerdfonts.com/)**, selected in your terminal | icons and rounded bars |
+| **[ripgrep](https://github.com/BurntSushi/ripgrep)** (`rg`) | searching text in files |
+| **[tree-sitter CLI](https://github.com/tree-sitter/tree-sitter/blob/master/crates/cli/README.md)** 0.26.1 or newer, and a C compiler | syntax highlighting (each language's parser is compiled on your machine) |
+| **Node.js** (`npm`) | Python, Bash, JavaScript, TypeScript, HTML and CSS support, and Prettier |
+| **Python 3** | Flake8 and the Python debugger |
+| *Optional:* `asm-lsp` | Assembly completion and docs |
 
-Language servers (Pyright, clangd, Lua, Bash, TypeScript/JavaScript, HTML, CSS, Emmet) and Prettier are installed for you by Mason on first use.
+On macOS with [Homebrew](https://brew.sh/):
 
-### macOS / Linux
+```bash
+xcode-select --install   # C compiler, if you do not have it yet
+brew install neovim git ripgrep tree-sitter-cli node python
+brew install --cask font-jetbrains-mono-nerd-font
+```
+
+Language servers, formatters and linters need no manual install: [Mason](#languages) downloads them in the background the first time you open a file. Only `asm-lsp` is up to you (`brew install asm-lsp` or `cargo install asm-lsp`).
+
+### macOS and Linux
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/YanisTrabelsi/MIVN/main/install.sh | bash
 nvim
 ```
 
-The script installs MIVN in `~/.config/nvim` and moves any existing config to `~/.config/nvim.bak.<date>`. When git is available it clones the repository, so MIVN can update itself later.
+The script installs MIVN in `~/.config/nvim`. If you already have a config there, it is moved to `~/.config/nvim.bak.<date>`.
 
-Or clone it yourself:
+To do it by hand, move your current `~/.config/nvim` away, then:
 
 ```bash
 git clone https://github.com/YanisTrabelsi/MIVN.git ~/.config/nvim
@@ -47,20 +67,60 @@ nvim
 
 ### Windows
 
-In PowerShell (config goes to `%LOCALAPPDATA%\nvim`):
+In PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/YanisTrabelsi/MIVN/main/install.ps1 | iex
 nvim
 ```
 
-If PowerShell blocks the script, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once. Use Windows Terminal for colors and icons, and install ripgrep with `winget install BurntSushi.ripgrep.MSVC`. In WSL or Git Bash, follow the macOS / Linux steps.
+MIVN goes to `%LOCALAPPDATA%\nvim`; an existing config is moved to `nvim.bak.<date>` next to it. Use Windows Terminal for colors and icons, and get ripgrep with `winget install BurntSushi.ripgrep.MSVC`. In WSL, follow the macOS and Linux steps.
 
 ### First launch
 
-The first start downloads the plugins (about a minute). Let it finish, then restart Neovim.
+The first start downloads the plugins, which takes about a minute. Let it finish, then restart Neovim.
 
-> **Try MIVN next to your own config:** clone it to `~/.config/mivn` and start it with `NVIM_APPNAME=mivn nvim`.
+### Try MIVN next to your own config
+
+Nothing of your current setup is touched:
+
+```bash
+git clone https://github.com/YanisTrabelsi/MIVN.git ~/.config/mivn
+NVIM_APPNAME=mivn nvim
+```
+
+[↑ Contents](#contents)
+
+---
+
+## First steps
+
+MIVN's shortcuts start with **Space**, the leader key. Press it and wait a moment: a popup lists what you can type next.
+
+| Keys | What it does |
+|---|---|
+| `Space` `Space` | find a file in the project |
+| `Space` `f` `g` | search text in every file |
+| `Space` `f` `r` | reopen a recent file |
+| `Space` `o` `f` | file explorer |
+| `Space` `o` `t` | terminal |
+| `Space` `u` | undo history |
+| `Space` `l` `a` | quick fixes for the current line |
+| `Space` `o` `s` | **settings panel** |
+| `Space` `o` `p` | **profiles**: change the whole look at once |
+| `Space` `q` `q` | quit |
+
+Three things that may surprise you:
+
+- **Files save themselves** a moment after each change, except while you are typing in Insert mode. See [Saving and undo](#saving-and-undo).
+- **Code is formatted when a file is saved**, automatic saves included. See [Languages](#languages).
+- **The arrow keys do nothing.** MIVN wants you to learn `h` `j` `k` `l`. You can turn them back on in settings → Editing, but MIVN makes you type a confession first.
+
+New to Vim itself? Neovim has a 30-minute lesson: `nvim --clean +Tutor`.
+
+[↑ Contents](#contents)
+
+---
 
 ## Update
 
@@ -72,328 +132,941 @@ MIVN looks for a new version in the background, at most once a day. When there i
 | `l` | ask again later |
 | `s` | skip this version |
 
-Run `:MivnUpdate` to check right away. To turn the check off or change its interval, go to the settings panel → **Advanced**, or set `updates` in `user_config.lua`.
+`:MivnUpdate` checks right away. To check less often or never, see settings → Advanced.
 
-Found a bug or have an idea? Open the settings panel and choose **Report a bug or suggest a feature** (key `m`): pick a subject, write your message, and MIVN mails it to the maintainer (needs `curl` and internet).
+Your work is safe:
 
-Your work is safe during an update:
+- **Your settings are never touched.** They live in `user_config.lua`, which is not part of the repository. A copy is also [saved](#files-and-folders) before each update.
+- **Your edits to MIVN's files are kept.** If the update changes the same file, your version stays.
+- **If your copy has its own commits**, MIVN changes nothing and asks you to run `git pull` yourself.
 
-- **Your settings are never touched**: `user_config.lua` is yours and is not part of the repository, so an update cannot change it (it is still copied to `~/.local/state/nvim/mivn/backups/` first).
-- **Your edits are kept**: if you changed a file that the update also changes, your version stays.
-- **Your own commits**: if your copy has commits of its own, MIVN does not touch it and asks you to run `git pull` yourself.
+**Installed without git?** MIVN cannot update itself. Install git and run the install script again. The script moves the old folder away with your settings in it, so copy them back:
 
-Automatic updates need a git install. If MIVN was installed without git, run the install script again to update.
+```bash
+cp ~/.config/nvim.bak.<date>/lua/mivn/user_config.lua ~/.config/nvim/lua/mivn/
+```
 
-## First steps
+### Uninstall
 
-The leader key is **Space**. Press it and wait: a popup lists every shortcut.
+```bash
+rm -rf ~/.config/nvim                          # MIVN and your MIVN settings
+mv ~/.config/nvim.bak.<date> ~/.config/nvim    # your previous config, if there was one
+```
 
-| Keys | What it does |
-|---|---|
-| `Space` `Space` | find a file in the project |
-| `Space` `f` `g` | search text in every file |
-| `Space` `f` `r` | reopen a recent file |
-| `Space` `o` `f` | file explorer (edit the list to rename, delete with `dd`, save to apply) |
-| `Space` `o` `t` | terminal (`Ctrl-D` closes it) |
-| `Space` `o` `s` | **settings panel** |
-| `Space` `o` `p` | **settings profiles**: list, `●` = active, `Enter` switches |
-| `Space` `a` / `Space` `1`–`5` / `Space` `h` | **marks**: mark or unmark the file · jump to the marked file · list (`d` remove, `J`/`K` reorder, `a` mark) |
-| `Enter` / `Backspace` | **select code**: `Enter` selects the word, expression or block under the cursor, again to go wider; `Backspace` narrower (Treesitter, else the language server; setting `editor.incremental_selection`) |
-| `s` + 1–2 letters | **jump** anywhere on screen: type the letters, then the label shown next to the match (`d` `s` … deletes up to it) |
-| `Space` `u` | undo history |
-| `Space` `l` `a` | quick fixes for the current line |
-| `Space` `q` `q` | quit |
+Plugins, language servers, sessions and undo history stay in the folders listed in [Files and folders](#files-and-folders). Delete those too for a complete removal.
 
-The start screen offers the same entries, and shows a tip each time it opens.
+[↑ Contents](#contents)
 
-## Settings
-
-Open the panel with `Space` `o` `s`, `s` on the start screen, or `:MivnSettings`.
-
-| In the panel | Key |
-|---|---|
-| Move | `j` / `k` (`Tab` jumps to the next section) |
-| Search a setting | `/`, then type (label, help or section; English or French). `Enter` keeps the results, `Esc` clears them |
-| Open a section | `Enter`, or its key: `1`–`9`, then `a`, `b`, `c` |
-| Change a value | `Enter` (toggle, next choice, or type a value), `h` / `l` to step |
-| Open the settings file | `e` |
-| Close | `q` |
-
-The panel has twelve sections (keys `1`–`9`, then `a`, `b`, `c`):
-
-| Key | Section | What you set there |
-|---|---|---|
-| 1 | Appearance | Catppuccin flavour, transparency, cursor line, the 11 palette colors |
-| 2 | Styles | the look of each part (see [Look and styles](#look-and-styles)) |
-| 3 | Interface | everything on screen, grouped by area: status bar, tab bar, window bar, number column, text area. Each bar and each of its parts can be turned off (see [Visual elements](#visual-elements)) |
-| 4 | Effects | each editor / window effect on its own switch, plus "Turn all off" for a lighter look |
-| 5 | Animations | master switch, window opening (grow · fade · slide · off), duration, frame rate, and each animation on its own switch (see [Animations](#animations)) |
-| 6 | Dashboard | title, language (en/fr), style, layout, logo, each panel (cpu, memory, system, project, recent files), tip and key hints, meter colors (theme · heat), animations (effect, frame rate, title glow) |
-| 7 | Editing | auto-save, length of the key history, arrow keys |
-| 8 | Editor | wrap, scrolling, tabs, clipboard, mouse, search, splits, undo, spell check, inlay hints, delays, yank flash… |
-| 9 | Diagnostics | how errors are shown in the code |
-| a | Languages | which language servers run; "Uninstall when off" also removes a disabled language's server from Mason (reinstalled when turned back on); "Python: wrap long lines" (below) |
-| b | Plugins | turn each plugin on or off (restart needed) |
-| c | Advanced | profiles (see below), updates, opening the settings file |
-
-- **Changes apply at once.** Plugin switches and a few styles need a restart, and the panel says so.
-- **One file holds everything.** It is `lua/mivn/user_config.lua`, created on the first start from [the template](lua/mivn/settings/user_config_template.lua), commented section by section, and the panel writes into it without touching your comments. Plugin options (Telescope layout, LSP servers, formatters…) are set only in this file: open it with `e` in the panel or `:MivnSettingsFile`.
-- **Profiles**: in the panel → Advanced, the **Profile** row switches at once with `h` / `l` (`‹ demo ›`, `modified` when the settings match no profile). `Space` `o` `p` (or `:MivnProfile`, or **All profiles** in the panel) opens the list of every profile, `●` on the active one; `Enter` switches to the hovered profile and the list stays open, so you can try them one after the other (`s` save the current settings, `d` delete, `x` export, `i` import). A profile is a named set of settings, written into `user_config.lua` in one go. Built in, from the quietest to the busiest (each one decides every on-screen element: bars, number column, effects, animations, key history, diagnostics, start screen; colors, tabs, clipboard and the like stay yours): `zen` only the text (no bar, number, sign, diagnostic message, spell mark, effect, motion or key history; errors only, underlined) · `writing` zen for prose (spell check, the file name at the bottom, no error marks) · `focus` code only (mode, file and errors in the status bar, relative numbers, warnings and errors, the current block framed, other windows dimmed; no tab bar, git, winbar, effects, motion or key history) · `minimal` sober but complete (plain status and tab bars, git branch and signs, numbers, diagnostics; no effects or motion) · `perf` your look minus what costs (motion, live effects, key history, live dashboard panels) · `present` screen sharing (the keys you type shown, absolute numbers, file paths, the bars without clock or gauges, nothing dimmed, no motion) · `classic` plain Vim (single borders, plain bars, no icons, pills, effects or motion) · `demo` everything on, with slower motion, inlay hints and the glowing start screen · `default` MIVN's defaults (colors, flavour, dashboard title and language included). Built-in profiles never change plugins or languages, and each one starts from your own settings: the first time you switch to one, your settings are kept as the profile `custom`, so going from `zen` to `focus` doesn't keep zen's hidden bars, and switching to `custom` gives you your setup back. `:MivnProfile save <name>` keeps every setting of the moment (in `~/.local/share/mivn/profiles/`); applying it restores them. No profile ever touches plugins, languages, installs or updates: switching those installs or deletes files. Before each apply, the settings are kept as `previous`: `:MivnProfile apply previous` undoes. `:MivnProfile export <name|current> <file>` writes a profile to share, `:MivnProfile import <file> [name]` adds one (only known settings are kept; the file runs without access to Neovim or your files; an exported built-in such as `mivn-profile-zen.lua` is imported as `zen-imported`). Also `delete <name>` and `list`. Plugin options are not part of profiles.
-- **Mistakes are harmless.** A wrong value falls back to its default. If the file has a syntax error, MIVN keeps the last valid settings and tells you.
-- **Arrow keys are off on purpose.** To turn them back on, MIVN asks you to type an exact confession.
-
-## Look and styles
-
-Every window shares the dashboard's design: MIVN windows get a primary-tinted frame and a two-tone title (`MIVN` chip + name), keys show as pills, the selected row gets a `▌` bar on a primary tint, and menus carry colored icons. The status line shows the mode with its icon, the folder (quiet) and file name, Git branch, LSP servers and a scroll gauge; tabs show file icons and a counter; a thin rule separates line numbers from the text. All colors come from the 11-color palette (settings → Appearance), so changing one color restyles the whole editor.
-
-| Role | Default | Used for |
-|---|---|---|
-| Primary | `#CBA6F7` | titles, accents, current line number |
-| Secondary | `#A6F7B2` | cursor, keys, matches, active items |
-| Text / Muted | `#CDD6F4` / `#6C7086` | text / hints and secondary labels |
-| Background / Surface | `#1E1E2E` / `#313244` | used when transparency is off |
-| Error · Warning · Success · Info · Visual | `#F38BA8` · `#F9E2AF` · `#A6E3A1` · `#89B4FA` · `#FAB387` | diagnostics, states, Visual mode |
-
-Each part has several looks (settings → **Styles**). The first value is the default; *restart* means the change applies after restarting Neovim.
-
-| Part | Choices |
-|---|---|
-| Window borders | `rounded` · `single` · `double` · `bold` · `solid` · `brackets` (corner marks only, HUD look) |
-| Window titles | `pill` · `text` |
-| Status bar | `pills` · `powerline` · `blocks` · `minimal` |
-| Tab bar | `pills` · `powerline` · `blocks` · `minimal` |
-| Start screen | `hud` (live cpu, memory, system and git panels, like btop) · `minimal` (menu and recent files) |
-| Search (Telescope) | `modern` · `dropdown` · `ivy` · `vertical` |
-| Completion menu | `chips` · `icons` · `plain` |
-| Inline errors | `tinted` · `plain` · `icons` |
-| Terminal | `float` · `horizontal` · `vertical` · `tab` |
-| File explorer | `float` · `sidebar` · `fullscreen` |
-| Shortcut popup | `modern` · `classic` · `helix` (restart) |
-| Command line | `bottom` · `center` · `top` · `classic` (restart) |
-| Indent guides | `line` · `thin` · `dashed` · `dotted` (restart) |
-
-### Animations
-
-Settings → **Animations** (or `animations` in `user_config.lua`). `enabled` turns every one off at once; the dashboard keeps its own `dashboard.animation`.
-
-They follow a few rules so they never get in the way: text is readable and usable from the first frame, input (command line, which-key, completion) is never delayed, plugin windows are never resized (a terminal would redraw its shell), and only the moving element is redrawn. All of them share one clock, so they stay in step and a busy editor skips frames instead of lagging.
-
-| Switch | What moves |
-|---|---|
-| `window_open` | MIVN windows open with `grow` (unfold around the middle), `fade` (opaque popups; otherwise `grow`), `slide` or `off`; the text never scrolls while they open |
-| `duration_ms` · `fps` | length of each transition (60–800 ms) and smoothness (20–120 fps) |
-| `title_shimmer` | a band of light sweeps across window titles (MIVN and plugin windows) |
-| `text_decode` | window titles "decrypt" when they appear: glyphs lock into letters from left to right |
-| `panel_comet` | a light runs along the separators of MIVN windows, like on the dashboard |
-| `scanline` | a scan line runs down MIVN windows once they are open |
-| `window_close` | a closed MIVN window leaves a frame that folds up quickly (closing never waits) |
-| `mode_transition` | the mode pill of the status line lights up, then settles, on a mode change |
-| `jump_flash` | the line glows after a long jump (G, search, go to definition…) |
-| `focus_sweep` | a light runs along the cursor line when you move to another file window |
-| `typing_glow` | each typed character glows, then cools down (not Backspace, completion or pastes) |
-| `search_pulse` | the match you land on pulses (`/ ? n N * #`) |
-| `save_scan` | a green scan line runs down the window on `:w` (not on auto-save) |
-| `clock_blink` | the status-line clock's colon blinks every second |
-| `lsp_spinner` | spinner and progress in the status line while a language server works |
-| `plugin_toggleterm` | floating terminal: its frame deploys horizontally from its center (~170 ms) while the title decodes ("matrix" letters), and folds back to it when hidden; the terminal itself is never resized and you can type at once |
-| `plugin_oil` | floating explorer: frame glow, the title decodes on each folder, a scan line runs down each listing |
-| `plugin_which_key` | the key popup deploys horizontally from its center in ~125 ms, its text staying still; keys answer at once |
-| `plugin_telescope` | the picker opens from its center: the preview slides out from behind the search block, which stays in front (~180 ms); nothing is resized and you can type at once |
-| `plugin_noice` | the command line's frame lights up briefly |
-| `plugin_lazy` | Lazy and Mason windows: frame glow and title decode |
-| `plugin_hlchunk` | the frame around the current block draws itself (restart needed) |
-
-"Turn all on" / "Turn all off" at the bottom of the section switch them together, window opening, copy fade and animated scroll included (on brings window opening back to `grow` only if it was `off`).
-
-The panel also groups `visuals.yank_fade` and `editor.animated_scroll` there.
-
-### Visual elements
-
-Every element below is on by default (except `trailing_whitespace`) and has its own switch (settings → **Interface** and **Effects**, or `visuals` in `user_config.lua`). All apply at once. Each section also has **Turn all off** for a quieter editor. In the Interface section they are grouped by area, together with the related settings stored elsewhere (`editor.line_numbers`, `statusline.show_position`, `key_history.enabled`, `diagnostics.signs`…).
-
-| Where | Switches |
-|---|---|
-| Status bar | `statusline` the whole bar · `status_mode` mode pill · `mode_icons` its icon · `status_file` file icon, name and flags · `path_tones` quiet folder before the file name · `git_branch` · `git_diff` +added −removed · `macro_indicator` ● REC @q · `search_count` 3/12 · `selection_count` lines / chars in Visual mode · `status_diagnostics` error counts · `lsp_servers` · `file_type` · `clock` · `scroll_gauge` ▁▄█ and percentage · `status_segments` rounded segments. Also `statusline.file_name`, `statusline.show_position`, `key_history.enabled` |
-| Tab bar | `tabline` the whole bar (shown with several tabs) · `tab_icons` · `tab_counter` 2/3 |
-| Window bar | `winbar` file name in a pill at the top of each window · `winbar_path` folders before it · `winbar_diagnostics` error counts on the right |
-| Number column | `git_signs` ▎ added / changed, ▁ removed · `number_gradient` relative numbers fade · `number_pill` current number in a pill · `number_rule` thin line after the numbers · `fold_icons` ▸ ▾. Also `editor.line_numbers` (off: no numbers at all, relative ones included, and no room kept), `editor.relative_numbers`, `diagnostics.signs` |
-| Text area | `indent_guides` and `block_frame` (hlchunk plugin) · `scrollbar` on the right while you scroll, with errors and warnings marked. Also `editor.cursorline`, `editor.color_column`, `editor.show_invisibles` |
-| Editor | `mode_colors` line number and cursor line in the mode color · `dim_inactive` other file windows step back: grey line numbers and, on a solid background, a slightly darker one; their code keeps its colors (only while you are in a file window) · `cursorline_active_only` · `cursor_word` other uses of the word underlined · `yank_fade` copied text fades out · `selection_hint` "12 lines" pill in Visual mode · `color_preview` #RRGGBB in its own color · `trailing_whitespace` softly highlighted |
-| MIVN windows | `panel_frames` colored frame · `title_brand` MIVN chip in titles · `key_pills` keys as pills · `menu_icons` colored icons |
+---
 
 ## Keys
 
-Leader: **Space**. Shortcuts of a disabled plugin disappear with it.
+Shortcuts of a disabled plugin disappear with it.
 
-| Group | Keys |
+### Find and open
+
+| Keys | Action |
 |---|---|
-| **Find** | `Space Space` / `ff` files · `fr` recent · `fg` text · `fb` buffers · `fh` help |
-| **Git** | `gf` tracked files · `gs` status · `gc` commits |
-| **Open** | `os` settings · `of` explorer · `ot` terminal · `od` start screen · `oc` `init.lua` |
-| **Language** | `lg` definition · `lR` references · `li` implementation · `lt` type · `lh` docs · `lr` rename · `la` quick fix · `lf` format · `ld` list errors · `ln` / `lp` next / previous error |
-| **Buffers** | `bb` choose · `bd` close · `bn` / `bp` next / previous |
-| **Windows** | `wv` / `ws` split · `wq` close · `wh` `wj` `wk` `wl` focus · `wH` `wJ` `wK` `wL` move · `w+` `w-` `w>` `w<` resize · `w=` equalize · `ww` save |
-| **Tabs** | `to` new · `tc` close · `tn` / `tp` next / previous · `tf` / `tl` first / last · `t>` / `t<` move |
-| **Sessions** | `ss` save · `sr` restore · `sf` find |
-| **Debug (Python)** | `dd` debug this file / continue · `dp` choose a file · `da` with arguments · `db` breakpoint · `dB` conditional breakpoint · `dC` clear breakpoints · `dr` restart · `dq` quit · `du` panel · `de` inspect · `dw` watch · `d?` keys |
-| **Other** | `u` undo history · `qq` quit |
+| `Space` `Space` or `Space` `f` `f` | find a file |
+| `Space` `f` `g` | search text in files |
+| `Space` `f` `r` | recent files |
+| `Space` `f` `b` | open buffers |
+| `Space` `f` `h` | Neovim help |
+| `Space` `o` `f` | file explorer |
+| `Space` `o` `t` | terminal |
+| `Space` `o` `d` | start screen |
+| `Space` `o` `s` | settings panel |
+| `Space` `o` `p` | settings profiles |
+| `Space` `o` `c` | open MIVN's `init.lua` |
+| `Space` `a` | mark or unmark this file |
+| `Space` `1` … `5` | go to a marked file |
+| `Space` `h` | list of marked files |
 
-Without the leader:
+### Code
+
+| Keys | Action |
+|---|---|
+| `Space` `l` `g` | go to definition |
+| `Space` `l` `R` | find references |
+| `Space` `l` `i` | go to implementation |
+| `Space` `l` `t` | go to type definition |
+| `Space` `l` `h` | documentation of the word under the cursor |
+| `Space` `l` `r` | rename everywhere |
+| `Space` `l` `a` | quick fixes |
+| `Space` `l` `f` | format the file |
+| `Space` `l` `d` | list the errors of the file |
+| `Space` `l` `n` / `Space` `l` `p` | next / previous error |
+| `Space` `u` | undo history |
+
+### Git
+
+| Keys | Action |
+|---|---|
+| `Space` `g` `f` | files tracked by Git |
+| `Space` `g` `s` | changed files |
+| `Space` `g` `c` | commits |
+
+### Windows, tabs and buffers
+
+| Keys | Action |
+|---|---|
+| `Space` `w` `v` / `Space` `w` `s` | split side by side / one above the other |
+| `Space` `w` `h` `j` `k` `l` | go to the window on the left, below, above, right |
+| `Space` `w` `H` `J` `K` `L` | move the window to that side |
+| `Space` `w` `+` `-` `>` `<` | taller, shorter, wider, narrower |
+| `Space` `w` `=` | make all windows the same size |
+| `Space` `w` `q` | close the window |
+| `Space` `w` `w` | save the file |
+| `Space` `t` `o` / `Space` `t` `c` | new tab / close the tab |
+| `Space` `t` `n` / `Space` `t` `p` | next / previous tab |
+| `Space` `t` `f` / `Space` `t` `l` | first / last tab |
+| `Space` `t` `>` / `Space` `t` `<` | move the tab right / left |
+| `Space` `b` `b` | choose a buffer (an open file) |
+| `Space` `b` `n` / `Space` `b` `p` | next / previous buffer |
+| `Space` `b` `d` | close the buffer |
+| `Space` `q` `q` | quit Neovim |
+
+In the window rows, only the last key changes: `Space` `w` `h`, `Space` `w` `j`…
+
+### Save and restore sessions
+
+| Keys | Action |
+|---|---|
+| `Space` `s` `s` | save the session |
+| `Space` `s` `r` | restore the session of this folder |
+| `Space` `s` `f` | choose a session |
+
+### Debug (Python)
+
+| Keys | Action |
+|---|---|
+| `Space` `d` `d` | debug this file, or continue |
+| `Space` `d` `p` | choose the file to debug |
+| `Space` `d` `a` | debug with arguments |
+| `Space` `d` `b` / `Space` `d` `B` | breakpoint / breakpoint with a condition |
+| `Space` `d` `C` | remove every breakpoint |
+| `Space` `d` `r` / `Space` `d` `q` | restart / quit |
+| `Space` `d` `u` | show or hide the panel |
+| `Space` `d` `e` | inspect the value under the cursor |
+| `Space` `d` `w` | watch an expression |
+| `Space` `d` `?` | list the debugger's keys |
+
+### Without Space
 
 | Keys | Where | Action |
 |---|---|---|
-| `Ctrl-D` / `Ctrl-U` / `Ctrl-F` / `Ctrl-B` | everywhere | scroll, animated (Editor → Animated scrolling) |
-| `Tab` / `Shift-Tab` | Insert mode | next / previous completion item or snippet field |
+| `s` + 1 or 2 letters | code | [jump](#jump-and-select) anywhere on screen |
+| `Enter` / `Backspace` | code | [select](#jump-and-select) wider / narrower |
+| `Ctrl-D` / `Ctrl-U` | code | scroll half a page down / up |
+| `Ctrl-F` / `Ctrl-B` | code | scroll one page down / up |
+| `Tab` / `Shift-Tab` | Insert mode | next / previous suggestion or snippet field |
+| `Enter` | Insert mode | accept the suggestion |
 | `Ctrl-Space` | Insert mode | open the completion menu |
-| `Ctrl-Space` | terminal | leave typing to scroll the output; `i` to type again |
-| `K` / `Ctrl-K` | Assembly | instruction docs / operand help |
+| `Ctrl-Space` | terminal | stop typing, to scroll the output (`i` to type again) |
+| `K` | Assembly | documentation of the instruction |
+| `Ctrl-K` | Assembly, Insert mode | help on the operands |
 
-## Features
+[↑ Contents](#contents)
 
-**Search (Telescope).** The search bar is on top, results below, preview on the right. Hidden files are included (`.git` is skipped).
+---
+
+## Search
+
+Search windows (Telescope) have the text you type on top, results below and a preview on the right. Hidden files are included; `.git`, `node_modules` and `__pycache__` are skipped.
 
 | Key | Action |
 |---|---|
-| `Ctrl-J` / `Ctrl-K` | move |
-| `Tab` | select several items |
-| `Ctrl-Q` | send to the quickfix list |
-| `Ctrl-V` / `Ctrl-S` / `Ctrl-T` | open in a vertical split / split / tab |
+| `Ctrl-J` / `Ctrl-K` | next / previous result |
+| `Enter` | open |
+| `Ctrl-V` / `Ctrl-S` / `Ctrl-T` | open side by side / below / in a tab |
+| `Tab` | select several results |
+| `Ctrl-Q` | send the results to the quickfix list |
 | `Ctrl-D` / `Ctrl-U` | scroll the preview |
 | `Esc` | close |
 
-**File explorer (Oil).** A folder is a text buffer: rename by editing a line, delete with `dd`, create by typing a name, then save (`:w`) to apply. Closing with `q` while changes are pending asks first: apply them, drop them, or stay.
+## File explorer
+
+`Space` `o` `f` shows a folder as text (Oil). **You edit the text, then save with `:w` to apply the changes to the files:**
+
+- rename: change the name on its line;
+- delete: remove the line with `dd` (files go to the trash);
+- create: add a line with the new name, ending with `/` for a folder.
 
 | Key | Action |
 |---|---|
-| `Enter` | open |
+| `Enter` | open the file or folder |
 | `-` | parent folder |
-| `g.` | show or hide hidden files |
-| `gd` | sizes, dates and permissions |
+| `Ctrl-S` / `Ctrl-H` / `Ctrl-T` | open side by side / below / in a tab |
 | `Ctrl-P` | preview |
-| `q` | close |
+| `g` `.` | show or hide hidden files |
+| `g` `d` | show sizes, dates and permissions |
+| `g` `s` | change the sort order |
+| `g` `x` | open with the system's app |
+| `g` `?` | every key |
+| `q` | close; if you have changes, MIVN asks whether to apply them, drop them or stay |
 
-Deleted files go to the trash.
+## Marked files
 
-**Editing.**
+Mark the few files you keep going back to, and reach each one with a single number. Marks are kept per project.
 
-- **Auto-save**: changes are saved a moment after you stop editing outside Insert mode.
-- **Files changed outside Neovim** are reloaded. If you have unsaved edits, Neovim asks before reloading.
-- **Undo history** can be kept across sessions (Editor → Persistent undo). `Space` `u` (or `:MivnUndotree`) opens it on the right: every state on a branch graph (the branch leading to the state shown is lit), with its time, lines added / removed, and "start" / "saved" chips; below, the changes of the hovered state. `j`/`k` show each state in the file at once (changed lines tinted, removed ones struck through), `Enter` or `q` keeps it, `Esc` goes back to where you were.
-- **Snippets**: type a trigger, then `Tab`. Examples: `main`, `class`, `pytest`, `dataclass`, `html5`, `flex`, `syscall`. There are over 150 across 12 languages, defined in `lua/snippets/`.
+`Space` `a` marks or unmarks the file, `Space` `1` to `Space` `5` open the marked files, and `Space` `h` lists them. In the list: `Enter` or a number opens, `a` marks the file you came from, `d` removes, `J` / `K` reorder, `q` closes.
 
-**Languages.** Servers start on their own for Python (Pyright), C/C++ (clangd), Lua, Bash, JavaScript/TypeScript (`ts_ls`, also JSX/TSX), HTML (`html` + Emmet), CSS (`cssls` + Emmet) and Assembly (`asm-lsp`, when installed). Turn them on or off under settings → Languages.
+You can have up to 9 marks: set `plugin_options.harpoon.max` in the [settings file](#the-settings-file).
 
-- **Python**: formatted with Ruff on save (switch `conform`), checked with Flake8 (switch `lint`).
-- **Lua**: checked with selene (switch `lint`), installed by Mason while the `lsp` plugin is on. Without a `selene.toml` in the project (searched upward from the file), MIVN's own config applies: Lua 5.1/LuaJIT with Neovim's `vim` global.
-  **Wrap long lines** (settings → Languages, `formatting.python_long_lines`, off by default): on save, lines longer than Flake8 allows (79 characters, or `max-line-length` in the project's `.flake8`, `setup.cfg` or `tox.ini`, found from Neovim's working folder like Flake8 does; nothing if that file ignores E501) are wrapped. Code goes through `ruff format --range`, so only the statement holding a long line is rewritten, quotes kept; comments alone on their line are split between words; long strings, docstrings and tool comments (`# noqa`, `# pylint: …`) stay as they are. With `conform` on, its whole-file Ruff pass uses the same limit. Mason installs Ruff while the `lsp` plugin is on (or put `ruff` on your PATH); the switch loads conform even when `conform` is off (restart the first time). A save wraps what fits in conform's `timeout_ms`; the next save goes on.
-- **JavaScript, TypeScript, HTML, CSS/SCSS**: formatted with Prettier on save (switch `conform`; a project's own Prettier and `.prettierrc` are used when present), indented with 2 spaces. Emmet expands abbreviations such as `ul>li*3` from the completion menu. Change formatters per filetype in `plugin_options.conform.formatters_by_ft` (`{}` turns one off).
-- **Assembly**: labels and directives stay at column 0. Set the target (for example ARM64) in a project `.asm-lsp.toml`:
+## Jump and select
 
-  ```toml
-  [default_config]
-  assembler = "gas"
-  instruction_set = "arm64"
-  ```
+**Jump:** press `s`, type the first one or two letters of the place you are looking at, then the label that appears next to it. It also works after an operator: `d` `s` … deletes up to that place. This replaces Vim's own `s`.
 
-**Python debugger.** `Space` `d` `d` debugs the current file (`Space` `d` `p` picks one, `Space` `d` `a` asks for arguments). The session opens in its own tab: the code with a key bar on top, the program's console below and a live panel on the right. When the program reads its input (`input()`, `sys.stdin`), a small window opens with its prompt: `Enter` sends the line, `Ctrl-d` ends the input, `Esc` hides it (`t` brings it back).
+**Select code:** `Enter` selects the word or expression under the cursor. Press it again to select what surrounds it: the statement, the block, the function. `Backspace` goes back one step. Turn it off with settings → Editor → Select with Enter.
 
-The panel shows:
+## Saving and undo
 
-- **state**: paused / running / exception / finished, step counter and the trail of the last lines visited;
-- **changes** since the previous step (`total  0 → 1`, new variables), also highlighted in the variables;
-- **variables** (locals, filtered globals), **watches**, **call stack** (`Enter` selects a frame) and **breakpoints**.
+- **Auto-save:** changes are saved 0.2 s after you make them. While you type in Insert mode nothing is saved until you leave it. Settings → Editing changes the delay or turns it off.
+- **Files changed by another program** are reloaded. If you have unsaved changes, Neovim asks first.
+- **Undo history:** `Space` `u` opens every past state of the file as a graph on the right, with the time and the lines added or removed. `j` / `k` show each state in the file, `Enter` or `q` keeps the one shown, `Esc` puts everything back.
+- **Undo after closing a file** is off by default: turn on settings → Editor → Persistent undo.
 
-Without any breakpoint it stops on the first line. While stopped, single keys drive it (the code is read-only meanwhile; `?` shows them all):
+## Completion and snippets
+
+Suggestions appear as you type. `Tab` / `Shift-Tab` move through them, `Enter` accepts.
+
+A snippet is a short word that turns into a block of code: type it, then press `Tab`. `Tab` also moves to the next blank to fill in. Try `main`, `class`, `pytest` or `dataclass` in Python, `html5` in HTML, `flex` in CSS, `syscall` in Assembly. MIVN has 150 of its own in [`lua/snippets/`](lua/snippets), on top of the community collection friendly-snippets.
+
+## Languages
+
+Open a file and its language server starts on its own. It brings completion, errors, documentation and "go to definition". Turn languages on or off in settings → Languages.
+
+| Language | Server | Formatted on save by | Extra checks |
+|---|---|---|---|
+| Python | Pyright | Ruff | Flake8 |
+| JavaScript, TypeScript, JSX, TSX | `ts_ls` | Prettier | |
+| HTML | `html`, Emmet | Prettier | |
+| CSS, SCSS | `cssls`, Emmet | Prettier | |
+| C, C++ | clangd | the server | |
+| Lua | `lua_ls` | the server | selene |
+| Bash | `bashls` | the server, if it can | |
+| Assembly | `asm-lsp` (installed by you) | the server, if it can | |
+
+- **Installs:** Mason installs all of these, except `asm-lsp`. `:Mason` shows what is installed.
+- **Emmet:** abbreviations such as `ul>li*3` are in the completion menu.
+- **Prettier:** the version and the `.prettierrc` of your project are used when there are some.
+- **Indentation:** web files use 2 spaces, whatever your tab settings.
+- **selene:** without a `selene.toml` in your project, MIVN's own rules for Neovim Lua apply.
+
+### Wrap long Python lines
+
+Off by default: settings → Languages → **Python: wrap long lines**. On save, lines longer than Flake8 allows are wrapped. The limit is 79 characters, or `max-line-length` in the `.flake8`, `setup.cfg` or `tox.ini` of the folder Neovim runs in. Nothing is wrapped if that file ignores E501.
+
+- Code is wrapped by Ruff, and only the statement that holds the long line changes.
+- Comments alone on their line are split between words.
+- Long strings, docstrings and tool comments (`# noqa`, `# pylint: …`) stay as they are.
+- If many lines are too long, one save may not wrap them all: save again.
+
+### Assembly target
+
+Tell `asm-lsp` which processor you write for in a `.asm-lsp.toml` at the root of your project:
+
+```toml
+[default_config]
+assembler = "gas"
+instruction_set = "arm64"
+```
+
+## Python debugger
+
+`Space` `d` `d` debugs the current file. The session opens in its own tab: your code with a key bar on top, the program's output below, and a panel on the right with:
+
+- the **state**: paused, running, exception or finished;
+- the **changes** since the last step, such as `total  0 → 1`;
+- the **variables**, **watches**, **call stack** and **breakpoints**.
+
+Without a breakpoint, the program stops on its first line. While it is stopped, the code is read-only and single keys drive it:
 
 | Key | Action |
 |---|---|
 | `n` | next line |
-| `i` / `o` | step into / out of a function |
+| `i` / `o` | go into / out of a function |
 | `c` | continue to the next breakpoint |
 | `Enter` | run to the cursor line |
-| `b` / `B` / `L` | breakpoint / conditional / log point |
-| `e` or `K` | inspect the value under the cursor (or the selection) |
+| `b` / `B` / `L` | breakpoint / with a condition / log a message instead of stopping |
+| `e` or `K` | inspect the value under the cursor, or the selection |
 | `a` | watch an expression |
 | `p` / `r` / `x` | pause / restart / stop |
-| `Tab` / `t` | go to the panel / the console |
+| `Tab` / `t` | go to the panel / the output |
+| `u` | show or hide the panel |
+| `?` | every key |
 
-In the panel: `Enter` / `l` / `h` open and fold, `s` edits a value, `y` copies it, `d` deletes a watch or breakpoint. When the program ends, the panel keeps the last state and the exit code; fix the code, then `Space` `d` `r` reruns it, `Space` `d` `q` closes the tab. debugpy is installed by Mason; a project `.venv`/`venv` (or `$VIRTUAL_ENV`) is used to run the program.
+In the panel, `Enter` / `l` / `h` open and fold, `s` edits a value, `y` copies it, `d` deletes a watch or a breakpoint.
 
-**Terminal.** `Space` `o` `t` opens it in the chosen layout. Its colors follow the palette.
+- **Programs that ask for input:** a small window opens. `Enter` sends the line, `Ctrl-D` ends the input, `Esc` hides the window and `t` brings it back.
+- **At the end,** the panel keeps the last state and the exit code. Fix the code and rerun with `Space` `d` `r`, or close with `Space` `d` `q`.
+- **Virtual environments:** the program runs with `$VIRTUAL_ENV`, or the project's `.venv` or `venv`.
 
-**Sessions.** Open files are saved per folder when you quit. Restore them with `Space` `s` `r`.
+## Terminal
 
-**Start screen.**
+`Space` `o` `t` opens the terminal, and hides it from inside too. What runs in it keeps running while it is hidden. `Ctrl-D` closes the shell for good. Choose a floating window, a split or a tab in settings → Styles → Terminal.
 
-- **Content** (style `hud`): live panels in the spirit of btop: cpu (usage graph, per-core bars, load), memory (meter, graph, Neovim's own use), system (OS, uptime, session time, plugins, startup time), project (folder, git branch, changes, last commit), menu and recent files; the clock and a random tip from [`lua/mivn/tips.lua`](lua/mivn/tips.lua) (more than 170, only for the features turned on, never the same twice in a row). Style `minimal` keeps the menu and recent files. Panels that do not fit the window are dropped.
-- **Animations**: logo color wave, title glow, a light sweeping the separator, gliding meters, and an opening from the center: two light bars slide out to both sides, revealing the panels (~300 ms; keys work at once) (settings → Dashboard). They slow down when Neovim loses focus and stop when the start screen is hidden.
-- **Keys**: `j` / `k` (or `Tab`) to move, `Enter` or double-click to open, `f` `r` `g` `c` `s` `l` `q` for the menu, `1`–`7` for recent files.
-- **Contributors**: press `l` for the leaderboard (data in [`lua/mivn/contributors.lua`](lua/mivn/contributors.lua)).
+## Sessions
+
+The files you have open are saved per folder when you quit. Open Neovim in that folder and press `Space` `s` `r` to get them back.
+
+Sessions are not saved in `~`, `~/Projects`, `~/Downloads` and `/`. To change that list, or to restore automatically, see [Plugin options](#plugin-options) (`auto_session`).
+
+## Start screen
+
+It shows the menu, your recent files, a tip, and live panels: processor, memory, system and project. Panels that do not fit in the window are left out.
+
+| Key | Action |
+|---|---|
+| `f` / `r` / `g` | find a file / recent files / search text |
+| `c` | open MIVN's `init.lua` |
+| `s` | settings |
+| `l` | contributors |
+| `1` … `7` | open a recent file |
+| `j` / `k`, `Enter` | move, open |
+| `q` | quit |
+
+Settings → Dashboard changes its title, language, panels and animations.
+
+[↑ Contents](#contents)
+
+---
+
+## Settings
+
+There are two ways to change a setting, and they stay in step: the **panel** for almost everything, and the **settings file** for plugin options.
+
+### The panel
+
+Open it with `Space` `o` `s`, `s` on the start screen, or `:MivnSettings`. Changes apply at once; the panel tells you when one needs a restart.
+
+| Key | Action |
+|---|---|
+| `j` / `k` | move |
+| `Enter` | open a section, switch a setting on or off, or type a value |
+| `h` / `l` | previous / next value |
+| `1` … `9`, `a`, `b`, `c` | open a section |
+| `Tab` / `Shift-Tab` | next / previous section |
+| `/` | search a setting by name, in English or French (`Esc` clears) |
+| `e` | open the settings file |
+| `m` | report a bug or suggest a feature |
+| `q` | close |
+
+| Key | Section | What you find there |
+|---|---|---|
+| `1` | Appearance | colors, transparency, cursor line |
+| `2` | Styles | shape of borders, bars, menus, terminal… |
+| `3` | Interface | what is on screen: bars, line numbers, Git signs, guides |
+| `4` | Effects | small visual effects in the editor and in MIVN's windows |
+| `5` | Animations | everything that moves |
+| `6` | Dashboard | the start screen |
+| `7` | Editing | auto-save, key history, arrow keys |
+| `8` | Editor | tabs, wrapping, clipboard, mouse, search, undo, spelling |
+| `9` | Diagnostics | how errors are shown |
+| `a` | Languages | language servers, long Python lines |
+| `b` | Plugins | each plugin on or off (restart needed) |
+| `c` | Advanced | profiles, updates, settings file |
+
+Interface, Effects and Animations end with **Turn all on** and **Turn all off**.
+
+### The settings file
+
+Everything is stored in `lua/mivn/user_config.lua`, inside MIVN's folder. Open it with `:MivnSettingsFile`, or `e` in the panel. It is created on the first start from [a commented template](lua/mivn/settings/user_config_template.lua), and it belongs to you: updates never change it.
+
+It looks like this, with every setting explained in a comment:
+
+```lua
+return {
+	theme = {
+		flavour = "mocha",
+		colors = { primary = "#CBA6F7" },
+	},
+	editor = {
+		tab_width = 4,
+	},
+}
+```
+
+- **Save it to apply it.** Plugin switches and plugin options need a restart.
+- **You can delete what you do not change.** A missing setting takes its default.
+- **Mistakes are harmless.** A wrong value falls back to its default. With a syntax error, MIVN keeps the last valid settings and tells you.
+
+Names such as `editor.tab_width` in this manual mean `tab_width` inside `editor = { … }`.
+
+### Look and styles
+
+Eleven colors make up the whole look. Change one in settings → Appearance and every window follows.
+
+| Color | Default | Used for |
+|---|---|---|
+| `primary` | `#CBA6F7` | titles, borders, current line number |
+| `secondary` | `#A6F7B2` | cursor, keys, active items |
+| `text` | `#CDD6F4` | normal text |
+| `muted` | `#6C7086` | hints, secondary labels |
+| `background` | `#1E1E2E` | editor background, when transparency is off |
+| `surface` | `#313244` | popup background, when transparency is off |
+| `error` | `#F38BA8` | errors |
+| `warning` | `#F9E2AF` | warnings |
+| `success` | `#A6E3A1` | success |
+| `info` | `#89B4FA` | information |
+| `visual` | `#FAB387` | Visual mode |
+
+The shape of each part is chosen in settings → Styles. The first choice is the default.
+
+| Part | Setting | Choices |
+|---|---|---|
+| Window borders | `styles.borders` | `rounded` · `single` · `double` · `bold` · `solid` · `brackets` (corners only) |
+| Window titles | `styles.titles` | `pill` · `text` |
+| Status bar | `styles.statusline` | `pills` · `powerline` · `blocks` · `minimal` |
+| Tab bar | `styles.tabline` | `pills` · `powerline` · `blocks` · `minimal` |
+| Search | `styles.telescope` | `modern` · `dropdown` · `ivy` (bottom) · `vertical` |
+| Completion menu | `styles.completion` | `chips` · `icons` · `plain` |
+| Errors in the code | `styles.diagnostics` | `tinted` · `plain` · `icons` |
+| Terminal | `styles.terminal` | `float` · `horizontal` · `vertical` · `tab` |
+| File explorer | `styles.oil` | `float` · `sidebar` · `fullscreen` |
+| Shortcut popup ⟳ | `styles.which_key` | `modern` · `classic` · `helix` |
+| Command line ⟳ | `styles.cmdline` | `bottom` · `center` · `top` · `classic` |
+| Indent guides ⟳ | `styles.indent` | `line` · `thin` · `dashed` · `dotted` |
+
+⟳ = restart Neovim to see the change.
+
+[↑ Contents](#contents)
+
+---
+
+## Profiles
+
+A profile changes many settings in one go. `Space` `o` `p` lists them: `Enter` switches to the one under the cursor, and the list stays open so you can try several.
+
+From the quietest to the busiest:
+
+| Profile | What you get |
+|---|---|
+| `zen` | only the text; errors are underlined, nothing else |
+| `writing` | `zen` for prose: spell check, the file name at the bottom, no error marks |
+| `focus` | code only: line numbers, errors, the current block framed, other windows dimmed |
+| `minimal` | plain bars, Git, line numbers and errors; no effects or motion |
+| `perf` | your own look without what costs time: motion, live effects, live panels |
+| `present` | for screen sharing: the keys you press are shown, normal line numbers, file paths, no motion |
+| `classic` | plain Vim: simple borders and bars, no icons |
+| `demo` | everything on, with slower motion |
+| `default` | MIVN's defaults, colors included |
+
+**To get your own settings back, switch to `custom`.** MIVN saves them under that name the first time you leave them for a built-in profile. `previous` undoes the last switch.
+
+In the list:
+
+| Key | Action |
+|---|---|
+| `Enter` | switch |
+| `s` | save the current settings as a new profile |
+| `x` / `i` | export to a file / import from a file |
+| `d` | delete one of your profiles |
+| `q` | close |
+
+The same with commands:
+
+```vim
+:MivnProfile apply focus
+:MivnProfile save work
+:MivnProfile export work ~/work.lua
+:MivnProfile import ~/work.lua
+:MivnProfile apply previous
+```
+
+`:MivnProfile export current <file>` exports your settings as they are now. `delete` and `list` exist too.
+
+- Profiles never change plugins, languages, installs or updates, because switching those downloads or deletes files. Plugin options are not included either.
+- Built-in profiles start from your `custom` settings, so going from `zen` to `focus` does not leave `zen`'s hidden bars behind.
+- Importing a profile from someone else is safe: only known settings are kept, and the file has no access to Neovim or to your files.
+
+[↑ Contents](#contents)
+
+---
+
+## Recipes
+
+Each example goes in the [settings file](#the-settings-file), in the block of the same name. That block already exists in the file, so add the line to it instead of pasting a second block. Restart Neovim afterwards when the example is about `plugin_options`.
+
+### Use the system clipboard, spaces and another tab width
+
+```lua
+editor = {
+	system_clipboard = true, -- y and p work with other apps
+	expand_tabs = true,      -- spaces instead of tabs
+	tab_width = 2,
+},
+```
+
+### Put MIVN in French
+
+```lua
+dashboard = { language = "fr" }, -- start screen, settings panel, updates
+```
+
+### Get a solid background
+
+```lua
+theme = {
+	transparent_background = false,
+	transparent_floats = false,
+},
+```
+
+### Stop formatting on save
+
+```lua
+plugin_options = {
+	conform = { format_on_save = false }, -- Space l f still formats on demand
+},
+```
+
+### Choose the formatter of a language
+
+`formatters_by_ft` is a list per file type. `{}` removes MIVN's formatter; the language server then formats instead, unless you also set `lsp_format = "never"`.
+
+```lua
+plugin_options = {
+	conform = {
+		formatters_by_ft = {
+			lua = { "stylua" }, -- install it with :MasonInstall stylua
+			css = {},
+		},
+	},
+},
+```
+
+### Add a language
+
+Rust, for example. `servers` takes any name from [nvim-lspconfig](https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md), and `parsers` is for highlighting. `parsers` replaces the whole list, so keep what is there and add your language at the end.
+
+```lua
+plugin_options = {
+	lsp = {
+		servers = {
+			rust_analyzer = { enabled = true, ensure_installed = true },
+		},
+	},
+	treesitter = {
+		parsers = { "lua", "vim", "vimdoc", "bash", "python", "javascript", "typescript", "tsx", "html", "css", "scss", "json", "markdown", "asm", "rust" },
+	},
+},
+```
+
+### Pass options to a language server
+
+```lua
+plugin_options = {
+	lsp = {
+		servers = {
+			pyright = { settings = { python = { analysis = { typeCheckingMode = "strict" } } } },
+		},
+	},
+},
+```
+
+### Free disk space
+
+```lua
+language_servers = { uninstall_disabled = true }, -- removes the servers of disabled languages
+plugin_install = { uninstall_disabled = true },   -- removes the files of disabled plugins
+```
+
+Turning a language or a plugin back on downloads it again.
+
+[↑ Contents](#contents)
+
+---
 
 ## Plugins
 
-Each plugin can be turned off in settings → Plugins (or `plugins` in `user_config.lua`). Most load only when first needed. A disabled plugin stays downloaded unless **Uninstall when off** is on (`plugin_install.uninstall_disabled`): its files are then deleted after startup, and it is downloaded again at the next start once turned back on.
+Turn each one on or off in settings → Plugins, or under `plugins` in the settings file, then restart. All are on by default, and most load only when you first use them.
 
-| Switch | Plugin | Role |
+| Switch | What it does | Made with |
 |---|---|---|
-| `catppuccin` | catppuccin/nvim | color scheme, tuned to the MIVN palette |
-| `dashboard` | built in (`mivn/ui/dashboard/`) | start screen: animated HUD with live system stats, git, menu and recent files |
-| `which_key` | which-key.nvim | shortcut popup |
-| `noice` | noice.nvim | floating command line |
-| `telescope` | telescope.nvim | search |
-| `oil` | oil.nvim | file explorer (replaces netrw) |
-| `toggleterm` | toggleterm.nvim | terminal |
-| `undotree` | built in (`mivn/ui/undotree.lua`) | undo history panel: branch graph, live preview, colored changes |
-| `auto_session` | auto-session | sessions per folder |
-| `treesitter` | nvim-treesitter | syntax highlighting, indentation |
-| `lsp` | nvim-lspconfig, mason.nvim | language servers |
-| `completion` | nvim-cmp | completion menu |
-| `luasnip`, `friendly_snippets` | LuaSnip, friendly-snippets | snippets |
-| `autopairs` | nvim-autopairs | closes brackets and quotes |
-| `conform` | conform.nvim | formatting on save |
-| `lint` | nvim-lint | linting |
-| `hlchunk` | hlchunk.nvim | indent guides, current block |
-| `harpoon` | MIVN's own | marked files per project (`plugin_options.harpoon.max`, 1–9, default 5) |
-| `flash` | flash.nvim | `s` + 1–2 letters, then a label: jump anywhere on screen (also after `d`, `y`, `v`); replaces Vim's `s` |
-| `render_markdown` | render-markdown.nvim | Markdown rendering |
-| `python_debug` | nvim-dap, nvim-dap-python, nvim-dap-virtual-text, mason-nvim-dap | Python debugger (MIVN's own interface) |
+| **Look** | | |
+| `catppuccin` | color scheme | catppuccin/nvim |
+| `dashboard` | [start screen](#start-screen) | MIVN |
+| `noice` | floating command line | noice.nvim |
+| `which_key` | popup that lists the shortcuts | which-key.nvim |
+| `hlchunk` | indent guides, frame around the current block | hlchunk.nvim |
+| `render_markdown` | formatted Markdown inside the editor | render-markdown.nvim |
+| **Navigate** | | |
+| `telescope` | [search](#search) | telescope.nvim |
+| `oil` | [file explorer](#file-explorer) | oil.nvim |
+| `harpoon` | [marked files](#marked-files) | MIVN |
+| `flash` | [jump](#jump-and-select) with `s` | flash.nvim |
+| `toggleterm` | [terminal](#terminal) | toggleterm.nvim |
+| `undotree` | [undo history](#saving-and-undo) | MIVN |
+| `auto_session` | [sessions](#sessions) | auto-session |
+| **Code** | | |
+| `treesitter` | syntax highlighting, indentation | nvim-treesitter |
+| `lsp` | [language servers](#languages) | nvim-lspconfig, mason.nvim |
+| `completion` | [completion menu](#completion-and-snippets) | nvim-cmp |
+| `luasnip` | [snippets](#completion-and-snippets) | LuaSnip |
+| `friendly_snippets` | community snippets | friendly-snippets |
+| `autopairs` | closes brackets and quotes | nvim-autopairs |
+| `conform` | formatting on save | conform.nvim |
+| `lint` | extra checks: Flake8, selene | nvim-lint |
+| `python_debug` | [Python debugger](#python-debugger) | nvim-dap, nvim-dap-python, nvim-dap-virtual-text, mason-nvim-dap |
+
+A disabled plugin stays on disk unless you turn on **Uninstall when off**.
+
+### Plugin options
+
+Finer options are set under `plugin_options` in the settings file, with one block per plugin named like its switch. The [template](lua/mivn/settings/user_config_template.lua) lists them all with comments. Most blocks also accept `setup = { … }`, which is passed to the plugin as is and wins over MIVN's choices: any option from the plugin's own documentation works there.
+
+Changes to `plugin_options` need a restart.
+
+[↑ Contents](#contents)
+
+---
+
+## Settings reference
+
+Every setting outside `plugins` and `plugin_options`, with its default. Click a title to open its table. Colors and styles are in [Look and styles](#look-and-styles).
+
+### Theme
+
+<details>
+<summary><b>Show the 4 settings</b> (Appearance)</summary>
+
+| Setting | Default | What it does |
+|---|---|---|
+| `theme.flavour` | `"mocha"` | Catppuccin variant: `mocha` · `macchiato` · `frappe` · `latte` |
+| `theme.transparent_background` | `true` | your terminal's background shows through the editor |
+| `theme.transparent_floats` | `true` | the same for popups |
+| `theme.cursorline_style` | `"tint"` | cursor line: `tint` (soft background) · `underline` |
+
+</details>
+
+### Visual elements
+
+<details>
+<summary><b>Show the switches</b> (Interface and Effects)</summary>
+
+All of them apply at once.
+
+**Status bar**
+
+| Setting | Default | What it does |
+|---|---|---|
+| `visuals.statusline` | `true` | the whole bar |
+| `visuals.status_mode` | `true` | mode (NORMAL, INSERT…) |
+| `visuals.mode_icons` | `true` | icon next to the mode |
+| `visuals.status_file` | `true` | file icon, name, unsaved and read-only marks |
+| `statusline.file_name` | `"name"` | `name` · `relative` (path in the project) · `full` |
+| `visuals.path_tones` | `true` | folder in a quieter color than the file name |
+| `visuals.git_branch` | `true` | Git branch |
+| `visuals.git_diff` | `true` | lines added and removed since the last commit |
+| `visuals.macro_indicator` | `true` | `● REC @q` while recording a macro |
+| `visuals.search_count` | `true` | current match, such as 3/12 |
+| `visuals.selection_count` | `true` | lines or characters selected |
+| `visuals.status_diagnostics` | `true` | number of errors and warnings |
+| `visuals.lsp_servers` | `true` | language servers in use |
+| `visuals.file_type` | `true` | file type |
+| `visuals.clock` | `true` | time |
+| `statusline.show_position` | `true` | line and column |
+| `visuals.scroll_gauge` | `true` | position in the file, as a gauge and a percentage |
+| `visuals.status_segments` | `true` | rounded background behind each part |
+| `key_history.enabled` | `true` | the last keys you pressed |
+| `key_history.size` | `16` | how many keys are remembered (1 – 100) |
+
+**Tab bar** (shown when several tabs are open)
+
+| Setting | Default | What it does |
+|---|---|---|
+| `visuals.tabline` | `true` | the whole bar |
+| `visuals.tab_icons` | `true` | file icon in each tab |
+| `visuals.tab_counter` | `true` | tab number, such as 2/3 |
+
+**Window bar** (top of each window)
+
+| Setting | Default | What it does |
+|---|---|---|
+| `visuals.winbar` | `true` | the whole bar, with the file name |
+| `visuals.winbar_path` | `true` | folders before the file name |
+| `visuals.winbar_diagnostics` | `true` | number of errors and warnings |
+
+**Line numbers**
+
+| Setting | Default | What it does |
+|---|---|---|
+| `editor.line_numbers` | `true` | line numbers; off removes the relative ones too |
+| `editor.relative_numbers` | `true` | count from the cursor line, handy for `5j` or `3k` |
+| `editor.number_accent_every` | `5` | color every Nth number (0 = never, up to 20) |
+| `visuals.git_signs` | `true` | marks next to added, changed and removed lines |
+| `diagnostics.signs` | `true` | error and warning icons |
+| `visuals.number_gradient` | `true` | numbers fade away from the cursor |
+| `visuals.number_pill` | `true` | current number on a filled background |
+| `visuals.number_rule` | `true` | thin line between numbers and text |
+| `visuals.fold_icons` | `true` | arrows next to folds |
+
+**Text area**
+
+| Setting | Default | What it does |
+|---|---|---|
+| `visuals.indent_guides` | `true` | vertical line at each indent level |
+| `visuals.block_frame` | `true` | frame around the current block |
+| `visuals.scrollbar` | `true` | scrollbar with errors and warnings marked |
+| `editor.cursorline` | `true` | highlight the cursor line |
+| `editor.color_column` | `0` | vertical line at this column, such as 80 (0 = off, up to 200) |
+| `editor.show_invisibles` | `false` | show tabs and trailing spaces |
+
+**Effects**
+
+| Setting | Default | What it does |
+|---|---|---|
+| `visuals.mode_colors` | `true` | cursor line and its number take the color of the mode |
+| `visuals.dim_inactive` | `true` | windows you are not in step back; their code keeps its colors |
+| `visuals.cursorline_active_only` | `true` | cursor line only in the current window |
+| `visuals.cursor_word` | `true` | underline the other uses of the word under the cursor |
+| `visuals.yank_fade` | `true` | copied text fades out |
+| `visuals.selection_hint` | `true` | size of the selection next to the cursor |
+| `visuals.color_preview` | `true` | `#RRGGBB` codes drawn in their own color |
+| `visuals.trailing_whitespace` | `false` | highlight spaces at the end of lines |
+| `visuals.panel_frames` | `true` | colored frame around MIVN's windows |
+| `visuals.title_brand` | `true` | "MIVN" in front of window titles |
+| `visuals.key_pills` | `true` | keys drawn as pills at the bottom of windows |
+| `visuals.menu_icons` | `true` | colored icons in menus |
+
+</details>
+
+### Animations
+
+<details>
+<summary><b>Show the settings</b> (Animations)</summary>
+
+Animations never delay what you type. The start screen has its own switch, in [Start screen settings](#start-screen-settings).
+
+| Setting | Default | What it does |
+|---|---|---|
+| `animations.enabled` | `true` | **master switch** for everything below |
+| `animations.window_open` | `"grow"` | how MIVN's windows open: `grow` · `fade` (needs solid popups) · `slide` · `off` |
+| `animations.duration_ms` | `180` | length of each transition (60 – 800) |
+| `animations.fps` | `60` | frames per second (20 – 120) |
+| `animations.window_close` | `true` | the frame of a closed window folds up |
+| `animations.title_shimmer` | `true` | light sweeping across window titles |
+| `animations.text_decode` | `true` | window titles "decrypt" when they appear |
+| `animations.panel_comet` | `true` | light running along the separators of windows |
+| `animations.scanline` | `true` | line running down a window once it is open |
+| `animations.mode_transition` | `true` | the mode lights up when it changes |
+| `animations.jump_flash` | `true` | the line glows after a long jump |
+| `animations.focus_sweep` | `true` | light along the cursor line when you change window |
+| `animations.typing_glow` | `true` | each typed character glows, then cools down |
+| `animations.search_pulse` | `true` | the match you land on pulses |
+| `animations.save_scan` | `true` | green line down the window on `:w` (not on auto-save) |
+| `animations.clock_blink` | `true` | the clock's colon blinks |
+| `animations.lsp_spinner` | `true` | spinner while a language server works |
+| `animations.plugin_toggleterm` | `true` | terminal opening and closing |
+| `animations.plugin_oil` | `true` | file explorer frame, title and listing |
+| `animations.plugin_which_key` | `true` | shortcut popup opening |
+| `animations.plugin_telescope` | `true` | search window opening |
+| `animations.plugin_noice` | `true` | command line frame |
+| `animations.plugin_lazy` | `true` | Lazy and Mason windows |
+| `animations.plugin_hlchunk` | `true` | the frame around the current block draws itself (restart needed) |
+
+The Animations section also shows `visuals.yank_fade` and `editor.animated_scroll`.
+
+</details>
+
+### Start screen settings
+
+<details>
+<summary><b>Show the settings</b> (Dashboard)</summary>
+
+| Setting | Default | What it does |
+|---|---|---|
+| `dashboard.title` | `"MIVN your editor"` | text under the logo |
+| `dashboard.language` | `"en"` | `en` · `fr`: start screen, settings panel, updates, contributors |
+| `dashboard.style` | `"hud"` | `hud` (live panels) · `minimal` (menu and recent files) |
+| `dashboard.layout` | `"centered"` | `centered` · `top` · `compact` (no logo) |
+| `dashboard.show_logo` | `true` | logo |
+| `dashboard.panels.cpu` | `true` | processor panel |
+| `dashboard.panels.memory` | `true` | memory panel |
+| `dashboard.panels.system` | `true` | system, uptime and startup time |
+| `dashboard.panels.project` | `true` | folder, Git branch and last commit |
+| `dashboard.panels.recent_files` | `true` | recent files |
+| `dashboard.tip` | `true` | a random tip |
+| `dashboard.key_hints` | `true` | key reminder at the bottom |
+| `dashboard.meter_colors` | `"theme"` | `theme` (calm) · `heat` (green to red with the load) |
+| `dashboard.animation.enabled` | `true` | animations of the start screen |
+| `dashboard.animation.effect` | `"wave"` | `wave` (all) · `glow` (no logo wave) · `off` |
+| `dashboard.animation.fps` | `12` | frames per second (4 – 30) |
+| `dashboard.animation.period_ms` | `9000` | time for the glow to cross the title (4000 – 30000) |
+| `dashboard.animation.width` | `3` | letters lit on each side of the glow (1 – 8) |
+
+</details>
+
+### Editor settings
+
+<details>
+<summary><b>Show the settings</b> (Editing and Editor)</summary>
+
+| Setting | Default | What it does |
+|---|---|---|
+| **Saving and keys** | | |
+| `autosave.enabled` | `true` | save files automatically |
+| `autosave.delay_ms` | `200` | wait before saving (50 – 2000) |
+| `navigation.disable_arrow_keys` | `true` | arrow keys do nothing |
+| `editor.timeout_ms` | `1000` | time to finish a key combination (100 – 3000) |
+| `editor.update_time_ms` | `4000` | idle time before checks such as reloading changed files (100 – 10000) |
+| **Text** | | |
+| `editor.tab_width` | `4` | columns per indent level (1 – 16) |
+| `editor.expand_tabs` | `false` | indent with spaces |
+| `editor.wrap` | `true` | wrap long lines on screen |
+| `editor.trim_whitespace` | `false` | remove trailing spaces on save |
+| `editor.spell` | `false` | spell check |
+| `editor.spell_language` | `"en"` | `en` · `fr` · `en,fr` (French downloads its dictionary once) |
+| `editor.persistent_undo` | `false` | keep the undo history after closing a file |
+| `editor.system_clipboard` | `false` | `y` and `p` use the system clipboard |
+| `editor.highlight_yank` | `true` | flash the text you copy |
+| `editor.incremental_selection` | `true` | [select code](#jump-and-select) with `Enter` |
+| `editor.inlay_hints` | `false` | types and parameter names inside the code |
+| **Moving around** | | |
+| `editor.mouse` | `true` | use the mouse |
+| `editor.scrolloff` | `0` | lines kept visible around the cursor (0 – 30) |
+| `editor.animated_scroll` | `true` | `Ctrl-D`, `Ctrl-U`, `Ctrl-F` and `Ctrl-B` glide |
+| `editor.smooth_scroll` | `false` | scroll wrapped lines one screen line at a time |
+| `editor.restore_cursor` | `true` | reopen files where you left them |
+| `editor.smart_case` | `false` | search ignores case unless you type a capital |
+| `editor.search_highlight` | `true` | keep the matches highlighted |
+| `editor.split_right` | `false` | `:vsplit` opens on the right |
+| `editor.split_below` | `false` | `:split` opens below |
+
+</details>
+
+### Error display
+
+<details>
+<summary><b>Show the settings</b> (Diagnostics)</summary>
+
+| Setting | Default | What it does |
+|---|---|---|
+| `diagnostics.virtual_text` | `true` | message at the end of the line |
+| `diagnostics.virtual_lines` | `false` | full message under the line, replaces the one at the end |
+| `diagnostics.underline` | `true` | underline the faulty code |
+| `diagnostics.update_in_insert` | `false` | refresh while you type |
+| `diagnostics.severity_sort` | `false` | errors drawn above warnings |
+| `diagnostics.min_severity` | `"hint"` | hide what is below: `hint` · `info` · `warn` · `error` |
+
+</details>
+
+### Languages, installs and updates
+
+<details>
+<summary><b>Show the settings</b> (Languages, Plugins and Advanced)</summary>
+
+| Setting | Default | What it does |
+|---|---|---|
+| `languages.python` | `true` | Pyright |
+| `languages.c`, `languages.cpp` | `true` | clangd: either one turns it on |
+| `languages.lua` | `true` | lua_ls |
+| `languages.bash` | `true` | bashls |
+| `languages.javascript`, `languages.typescript` | `true` | ts_ls: either one turns it on |
+| `languages.html` | `true` | html and Emmet |
+| `languages.css` | `true` | cssls and Emmet |
+| `languages.assembly` | `true` | asm-lsp |
+| `formatting.python_long_lines` | `false` | [wrap long Python lines](#wrap-long-python-lines) on save |
+| `language_servers.uninstall_disabled` | `false` | uninstall the servers of disabled languages |
+| `plugin_install.uninstall_disabled` | `false` | delete the files of disabled plugins |
+| `updates.check` | `true` | look for new MIVN versions |
+| `updates.interval_hours` | `24` | hours between two checks (1 – 720) |
+
+</details>
+
+[↑ Contents](#contents)
+
+---
 
 ## Commands
 
 | Command | Action |
 |---|---|
 | `:MivnSettings` | settings panel |
-| `:MivnSettingsFile` | open `user_config.lua` |
-| `:MivnSettingsReload` | reload the settings file |
-| `:MivnUpdate` | look for a new MIVN version now |
-| `:MivnContributors` | contributors leaderboard |
-| `:MivnUndotree` | undo history panel (`Space` `u`) |
-| `:MivnFeedback` | pick a subject (bug, feature, …), write a message, send it by mail to the maintainer (also in the settings panel: **Report a bug or suggest a feature**, key `m`) |
-| `:Lazy` / `:Mason` | plugins / installed tools |
+| `:MivnSettingsFile` | open the settings file |
+| `:MivnSettingsReload` | read the settings file again |
+| `:MivnProfile` | [profiles](#profiles) |
+| `:MivnUpdate` | look for a new version now |
+| `:MivnFeedback` | [report a bug](#report-a-bug) |
+| `:MivnUndotree` | undo history |
+| `:MivnHarpoon` / `:MivnHarpoonMark` | list the marked files / mark this file |
+| `:MivnContributors` | contributors |
+| `:Dashboard` | start screen |
+| `:Lazy` | plugins: installed, updated, load times |
+| `:Mason` | language servers and tools: install, remove |
+| `:checkhealth` | check Neovim and its plugins |
+
+## Files and folders
+
+| What | macOS and Linux |
+|---|---|
+| MIVN | `~/.config/nvim/` |
+| **Your settings** | `~/.config/nvim/lua/mivn/user_config.lua` |
+| Copies of your settings, made before each update | `~/.local/state/nvim/mivn/backups/` |
+| Profiles | `~/.local/share/nvim/profiles/` |
+| Marked files | `~/.local/state/nvim/mivn_harpoon.json` |
+| Sessions | `~/.local/share/nvim/sessions/` |
+| Undo history (Persistent undo) | `~/.local/share/nvim/undodir/` |
+| Plugins | `~/.local/share/nvim/lazy/` |
+| Language servers and tools | `~/.local/share/nvim/mason/` |
+| Syntax parsers | `~/.local/share/nvim/site/` |
+
+On Windows, MIVN is in `%LOCALAPPDATA%\nvim\` and everything else in `%LOCALAPPDATA%\nvim-data\`. If you start Neovim with `NVIM_APPNAME=mivn`, replace `nvim` with `mivn` in these paths.
+
+To move to another computer, install MIVN there and copy `user_config.lua`, plus the `profiles` folder if you saved some.
+
+[↑ Contents](#contents)
+
+---
 
 ## Troubleshooting
 
-| Problem | Fix |
+| Problem | What to do |
 |---|---|
-| Squares or `?` instead of icons | Set a Nerd Font in your terminal. |
-| `Space` `f` `g` finds nothing | Install ripgrep (`rg`). |
-| No completion or errors in a file | Is the language on (settings → Languages)? Run `:Mason` to check that its server is installed, and `:checkhealth vim.lsp`. |
-| C/C++ on Linux ARM | Mason has no clangd for this platform: install it with your package manager (e.g. `sudo dnf install clang-tools-extra`). |
-| Arrow keys do nothing | That is on purpose: settings → Editing → arrow keys. |
-| Settings ignored | Fix the error MIVN reported in `user_config.lua`; until then the last valid settings are used. |
-| Update says "not installed with git" | Run the install script again (with git installed). |
-| A plugin misbehaves | Turn it off in settings → Plugins, restart, and open an issue. |
+| Squares or `?` instead of icons | Select a Nerd Font in your terminal's settings. |
+| `Space` `f` `g` finds nothing | Install ripgrep; `rg --version` must work in your terminal. |
+| No syntax colors in some languages | Install the tree-sitter CLI and a C compiler, then restart. |
+| No completion or errors in a file | Check that the language is on in settings → Languages, then that its server is installed in `:Mason`. If installs fail, check that Node.js is there (`npm --version`). `:checkhealth vim.lsp` gives details. |
+| C or C++ on Linux ARM | Mason has no clangd for it: install it with your package manager, such as `sudo dnf install clang-tools-extra`. |
+| My code changes when I save | That is the formatter. See [Stop formatting on save](#stop-formatting-on-save). |
+| The arrow keys do nothing | On purpose: settings → Editing → Disable arrow keys. |
+| My settings are ignored | `user_config.lua` has an error, shown when you save it. The last valid settings are used until you fix it. |
+| I switched profile and want my settings back | `:MivnProfile apply custom` |
+| "This copy was not installed with git" | See [Update](#update), "Installed without git?". |
+| "Your copy has its own commits" | Run `git pull` in MIVN's folder. |
+| A plugin misbehaves | Turn it off in settings → Plugins, restart, and [report it](#report-a-bug). |
+| MIVN feels slow | Try the `perf` profile. |
+
+### Report a bug
+
+Run `:MivnFeedback`, or press `m` in the settings panel. Pick a subject, write your message, and press `Ctrl-S` to send it to the maintainer by mail. You need no account. The message goes through [Formspree](https://formspree.io/), with your MIVN, Neovim and system versions added at the end.
+
+You can also [open an issue on GitHub](https://github.com/YanisTrabelsi/MIVN/issues).
+
+[↑ Contents](#contents)
+
+---
 
 ## For contributors
 
 ```
-init.lua                 entry point: leader key, lazy.nvim, require("mivn").setup()
-lua/mivn/                MIVN itself: settings, theme, keymaps, UI, updates
-  user_config.lua        ← the user's settings (not in git, created from settings/user_config_template.lua)
+init.lua                 entry point: leader key, lazy.nvim, then lua/mivn
+lua/mivn/                MIVN itself: settings, theme, keys, interface, updates
+  user_config.lua        the user's settings (not in Git)
 lua/plugins/             one file per plugin
 lua/snippets/            one file per language
-after/ftplugin/          per-language buffer options
-python/debug/            helper put on PYTHONPATH by the Python debugger
+after/ftplugin/          options per file type
+lint/selene/             default rules for checking Lua
+python/debug/            helper for the Python debugger
 ```
 
-[`lua/mivn/README.md`](lua/mivn/README.md) maps every module and says where to make each kind of change. Run `.claude/check.sh` after a change: it runs a static check and a startup check.
+[`lua/mivn/README.md`](lua/mivn/README.md) says what each file does and where to make each kind of change.
+
+To work on MIVN without risking your own setup, use [a separate copy](#try-mivn-next-to-your-own-config). After a change, check that it still starts without errors:
+
+```bash
+NVIM_APPNAME=mivn nvim --headless +qa
+```
+
+[↑ Contents](#contents)
